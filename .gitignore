@@ -1,5 +1,3 @@
-dbstress
-dbstress.exe
-results/
-*.json
-!xtrabackup.example.json
+/dbstress
+/dbstress.exe
+/results/
