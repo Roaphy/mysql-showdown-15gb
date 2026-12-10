@@ -96,6 +96,40 @@ systemctl daemon-reload && systemctl start mysqld
 `--initialize-insecure` creates `root` with no password. That is fine only on a
 host with no network exposure and no other accounts.
 
+**Percona Server 8.4.13-13 is the exception.** Its glibc 2.28 tarball needs
+`libssl.so.1.1`, which Rocky 9 does not ship, so the binary does not start:
+
+```
+/usr/local/percona/bin/mysqld: error while loading shared libraries:
+libssl.so.1.1: cannot open shared object file
+```
+
+Install it from the official el9 RPMs instead, then point `basedir` at `/usr`:
+
+```bash
+BASE=https://repo.percona.com/ps-84-lts/yum/release/9/RPMS/x86_64
+V=8.4.13-13.1.el9
+for p in server client shared; do
+    curl -fLO "$BASE/percona-server-$p-$V.x86_64.rpm"
+done
+curl -fLO "$BASE/percona-icu-data-files-$V.x86_64.rpm"
+
+dnf -y --disablerepo='percona*' --disablerepo='pdps*' install libatomic net-tools
+# --nodeps only because percona-telemetry-agent is not published for this build
+rpm -ivh --nodeps percona-server-*.rpm percona-icu-data-files-*.rpm
+```
+
+The server binary is then `/usr/sbin/mysqld`, and the unit file points there.
+Stop and reset the previous unit before you wipe the data directory, or its
+`Restart=on-failure` puts files back while you initialize:
+
+```bash
+systemctl stop mysqld; systemctl disable mysqld; systemctl reset-failed mysqld
+rm -rf /var/lib/mysql; mkdir -p /var/lib/mysql; chown mysql:mysql /var/lib/mysql
+```
+If you skip that, `--initialize` stops with `the data directory has files in it`,
+and every later start fails with `File ./ibdata1: 'open' returned OS error 71`.
+
 **Never start `mysqld` while `--initialize` is still running.** The two processes
 then write the same `ibdata1` and you get
 `Header page consists of zero bytes`. Stop everything, wipe the directory, and
