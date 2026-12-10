@@ -1,8 +1,10 @@
 # Base server configuration for the Percona Server for MySQL 8.4.13 sweep.
 # Same values as config/params/mysql-8.4.13/base.cnf, so the two sweeps can be
-# read side by side. Only the install paths differ.
+# read side by side. Only the install path differs: the Percona 8.4.13 tarball
+# for glibc 2.28 needs libssl.so.1.1, which Rocky 9 does not ship, so this build
+# is installed from the official el9 RPM and lives under /usr.
 [mysqld]
-basedir=/usr/local/percona
+basedir=/usr
 datadir=/var/lib/mysql
 socket=/var/lib/mysql/mysql.sock
 pid-file=/var/run/mysqld/mysqld.pid
