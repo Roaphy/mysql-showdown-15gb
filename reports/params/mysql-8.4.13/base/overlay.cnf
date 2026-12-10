@@ -1,0 +1,20 @@
+# Base server configuration for the parameter sweep.
+# This is the same file the full 15 GB battery used, so the "baseline"
+# folder of a sweep can be read next to reports/mysql-8.4.13.
+[mysqld]
+basedir=/usr/local/mysql
+datadir=/var/lib/mysql
+socket=/var/lib/mysql/mysql.sock
+pid-file=/var/run/mysqld/mysqld.pid
+log-error=/var/log/mysql/error.log
+local_infile=ON
+max_connections=300
+skip_name_resolve=ON
+character-set-server=utf8mb4
+innodb_buffer_pool_size=2G
+innodb_buffer_pool_instances=2
+innodb_flush_log_at_trx_commit=1
+innodb_flush_method=O_DIRECT
+
+[client]
+socket=/var/lib/mysql/mysql.sock

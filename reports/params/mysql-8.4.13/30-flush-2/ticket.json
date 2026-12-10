@@ -1,0 +1,70 @@
+{
+  "scenario": "ticketing",
+  "workers": 8,
+  "duration_seconds": 40.600132754,
+  "total_ops": 517,
+  "total_errors": 0,
+  "ops_per_second": 12.733948510280776,
+  "ops": [
+    {
+      "name": "ticket_open",
+      "count": 91,
+      "errors": 0,
+      "ops_per_second": 2.2413719815000976,
+      "p50_ms": 7.01,
+      "p95_ms": 89.44,
+      "p99_ms": 113.53,
+      "max_ms": 118.59
+    },
+    {
+      "name": "ticket_list_agent_queue",
+      "count": 158,
+      "errors": 0,
+      "ops_per_second": 3.8916128909562135,
+      "p50_ms": 49.3,
+      "p95_ms": 1544.06,
+      "p99_ms": 3717.13,
+      "max_ms": 3726.29
+    },
+    {
+      "name": "ticket_comment",
+      "count": 146,
+      "errors": 0,
+      "ops_per_second": 3.596047354934223,
+      "p50_ms": 6.8,
+      "p95_ms": 76.87,
+      "p99_ms": 102.17,
+      "max_ms": 116.57
+    },
+    {
+      "name": "ticket_close",
+      "count": 47,
+      "errors": 0,
+      "ops_per_second": 1.1576316827527977,
+      "p50_ms": 11.98,
+      "p95_ms": 60.41,
+      "p99_ms": 74.47,
+      "max_ms": 128.74
+    },
+    {
+      "name": "ticket_fulltext_search",
+      "count": 49,
+      "errors": 0,
+      "ops_per_second": 1.2068926054231295,
+      "p50_ms": 1046.64,
+      "p95_ms": 1314.82,
+      "p99_ms": 1433.73,
+      "max_ms": 1451.85
+    },
+    {
+      "name": "ticket_sla_report",
+      "count": 26,
+      "errors": 0,
+      "ops_per_second": 0.6403919947143136,
+      "p50_ms": 3320.62,
+      "p95_ms": 36870.4,
+      "p99_ms": 39258.92,
+      "max_ms": 40535.64
+    }
+  ]
+}

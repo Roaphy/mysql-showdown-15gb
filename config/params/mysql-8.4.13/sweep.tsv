@@ -1,0 +1,10 @@
+config	change	official_default	doc
+00-baseline	no change, reference run	-	-
+10-pool-4g	innodb_buffer_pool_size=4G	134217728 (128M)	https://dev.mysql.com/doc/refman/8.4/en/innodb-parameters.html#sysvar_innodb_buffer_pool_size
+20-redo-4g	innodb_redo_log_capacity=4G	104857600 (100M)	https://dev.mysql.com/doc/refman/8.4/en/innodb-parameters.html#sysvar_innodb_redo_log_capacity
+30-flush-2	innodb_flush_log_at_trx_commit=2	1	https://dev.mysql.com/doc/refman/8.4/en/innodb-parameters.html#sysvar_innodb_flush_log_at_trx_commit
+40-dblwr-off	innodb_doublewrite=OFF	ON	https://dev.mysql.com/doc/refman/8.4/en/innodb-parameters.html#sysvar_innodb_doublewrite
+50-binlog-off	disable_log_bin	ON (binary log enabled)	https://dev.mysql.com/doc/refman/8.4/en/replication-options-binary-log.html
+60-flush-fsync	innodb_flush_method=fsync	O_DIRECT when supported, else fsync	https://dev.mysql.com/doc/refman/8.4/en/innodb-parameters.html#sysvar_innodb_flush_method
+70-tmp-1g	tmp_table_size=1G, max_heap_table_size=1G, temptable_max_ram=2G	16777216, 16777216, 1073741824	https://dev.mysql.com/doc/refman/8.4/en/server-system-variables.html#sysvar_tmp_table_size
+80-ahash-on	innodb_adaptive_hash_index=ON	OFF	https://dev.mysql.com/doc/refman/8.4/en/innodb-parameters.html#sysvar_innodb_adaptive_hash_index

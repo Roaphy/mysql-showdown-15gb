@@ -1,0 +1,8 @@
+Thu Dec 10 01:57:28 AM UTC 2026
+
+workers 8, 40s per scenario, op timeout 60s
+
+overlay:
+# Official default: 104857600 (100M).
+[mysqld]
+innodb_redo_log_capacity=4G

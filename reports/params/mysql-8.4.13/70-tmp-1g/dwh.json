@@ -1,0 +1,63 @@
+{
+  "scenario": "dwh",
+  "workers": 8,
+  "duration_seconds": 72.21671367,
+  "total_ops": 12,
+  "total_errors": 7,
+  "ops_per_second": 0.16616652005012233,
+  "ops": [
+    {
+      "name": "dwh_bulk_load_200",
+      "count": 2,
+      "errors": 0,
+      "ops_per_second": 0.027694420008353725,
+      "p50_ms": 12069.65,
+      "p95_ms": 12069.65,
+      "p99_ms": 12069.65,
+      "max_ms": 12215.84
+    },
+    {
+      "name": "dwh_star_join_report",
+      "count": 1,
+      "errors": 1,
+      "ops_per_second": 0.013847210004176862,
+      "p50_ms": 60012.77,
+      "p95_ms": 60012.77,
+      "p99_ms": 60012.77,
+      "max_ms": 60012.77
+    },
+    {
+      "name": "dwh_rollup_report",
+      "count": 4,
+      "errors": 4,
+      "ops_per_second": 0.05538884001670745,
+      "p50_ms": 60000.21,
+      "p95_ms": 60010.96,
+      "p99_ms": 60010.96,
+      "max_ms": 60012.73
+    },
+    {
+      "name": "dwh_window_ranking",
+      "count": 2,
+      "errors": 2,
+      "ops_per_second": 0.027694420008353725,
+      "p50_ms": 60012.34,
+      "p95_ms": 60012.34,
+      "p99_ms": 60012.34,
+      "max_ms": 60012.61
+    },
+    {
+      "name": "dwh_aggregate_refresh",
+      "count": 3,
+      "errors": 0,
+      "ops_per_second": 0.041541630012530584,
+      "p50_ms": 11776.66,
+      "p95_ms": 11776.66,
+      "p99_ms": 11776.66,
+      "max_ms": 47088.33
+    }
+  ],
+  "error_samples": {
+    "context deadline exceeded": 7
+  }
+}

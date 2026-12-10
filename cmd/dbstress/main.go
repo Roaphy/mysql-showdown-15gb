@@ -32,6 +32,7 @@ func main() {
 		think    = flag.Duration("think", 0, "maximum pause between operations of one worker")
 		out      = flag.String("out", "", "write the result as JSON to this file")
 		maxP99   = flag.Duration("max-p99", 0, "exit with code 1 when any p99 is above this")
+		opTO     = flag.Duration("op-timeout", 2*time.Minute, "give up on one operation after this long")
 	)
 	flag.Parse()
 
@@ -74,7 +75,7 @@ func main() {
 
 	fmt.Printf("scenario %s   workers %d   duration %s\n\n", work.Name, *workers, duration.Round(time.Second))
 
-	runner := bench.Runner{Workers: *workers, Think: *think, Work: work}
+	runner := bench.Runner{Workers: *workers, Think: *think, OpTimeout: *opTO, Work: work}
 	res := runner.Run(runCtx, db)
 	printResult(res)
 

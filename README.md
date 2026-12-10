@@ -10,7 +10,8 @@ the same server settings run against MySQL Community Server, Percona Server for
 MySQL and MariaDB Server, so you can compare three engines on one host.
 
 The last run used a **15 GB dataset** with about **93 million rows**. See
-[RESULTS.md](RESULTS.md) for the full numbers and the recommendations.
+[RESULTS.md](RESULTS.md) for the engine numbers and
+[PARAMETERS.md](PARAMETERS.md) for the server-parameter sweep.
 
 ### Results so far, MySQL Community Server 8.4.13
 
@@ -131,8 +132,21 @@ This runs all seven scenarios at 16 workers for 60 seconds each and writes
 ### 5. Compare the engines
 
 ```bash
-python3 scripts/compare.py     # writes RESULTS.md
+python3 scripts/compare.py               # writes RESULTS.md
 ```
+
+### 6. Test one server parameter at a time
+
+```bash
+# as root on the database host; restarts mysqld once per config
+ENGINE_DIR=config/params/mysql-8.4.13 WORKERS=8 SECS=40 ./scripts/param-sweep.sh
+python3 scripts/param-compare.py mysql-8.4.13
+```
+
+Each folder under `config/params/<engine>/` holds `base.cnf` plus one overlay
+per parameter value, and a `sweep.tsv` with the official default of every value.
+`PARAMETERS.md` has the defaults for 8.4.13, the measured effect and the
+repeated-run noise, which on this host is about 30%.
 
 ---
 
@@ -150,12 +164,16 @@ python3 scripts/compare.py     # writes RESULTS.md
 ```ini
 innodb_buffer_pool_size       = 2G
 innodb_buffer_pool_instances  = 2
-innodb_flush_log_at_trx_commit = 1
 innodb_flush_method           = O_DIRECT
-local_infile                  = ON
+local_infile                  = ON          # needed for LOAD DATA LOCAL
 max_connections               = 300
 socket                        = /var/lib/mysql/mysql.sock
 ```
+
+`innodb_flush_log_at_trx_commit` is left at its default of 1, so it is not in
+the list: a default value cannot make a run faster. `PARAMETERS.md` lists every
+parameter we looked at, its official default in 8.4.13, and which ones the
+sweep proved to help.
 
 ### How each engine was installed
 
@@ -189,6 +207,7 @@ MariaDB is a different lineage, so compare it as "the MariaDB LTS" and not as
 | `-think` | `0` | maximum pause between operations of one worker |
 | `-out` | empty | write the result as JSON |
 | `-max-p99` | `0` | exit 1 when any p99 is above this |
+| `-op-timeout` | `2m` | give up on one operation after this long (a short cap keeps a sweep quick) |
 
 ### Choosing worker counts
 
@@ -230,7 +249,10 @@ sql/02-seed.sql         small seed (about 2.5M rows) for a quick check
 sql/03-reset.sql        drop the database
 scripts/engine-test.sh  run all seven scenarios into reports/<name>/
 scripts/compare.py      read every report folder, write RESULTS.md
-reports/                one folder per engine
+scripts/param-sweep.sh  restart with one parameter overlay, run the short battery
+scripts/param-compare.py  delta table of a sweep against its baseline
+config/params/<engine>/ base.cnf, one overlay per config, sweep.tsv with defaults
+reports/                one folder per engine, and reports/params/ per config
 ```
 
 ## Safety
