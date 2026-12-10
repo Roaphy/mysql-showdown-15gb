@@ -15,6 +15,8 @@
 #
 # Environment:
 #   ENGINE_DIR  folder with base.cnf and the overlays (required)
+#   RUN         repeat number, default 1; reports go to reports/params/<engine>/run-<RUN>
+#               so the same sweep can be repeated and the spread measured
 #   WORKERS     workers per scenario, default 8
 #   SECS        seconds per scenario, default 40
 #   OPTO        per-operation timeout, default 60s (keeps a slow report bounded)
@@ -28,9 +30,10 @@ ENGINE=$(basename "$ENGINE_DIR")
 WORKERS=${WORKERS:-8}
 SECS=${SECS:-40}
 OPTO=${OPTO:-60s}
+RUN=${RUN:-1}
 SCENARIOS=${SCENARIOS:-"ticket log dwh"}
 DSN=${DSN:-stress:Stress2026@tcp(127.0.0.1:3306)/stressdb?parseTime=true&loc=UTC}
-OUT="reports/params/$ENGINE"
+OUT="reports/params/$ENGINE/run-$RUN"
 CNF=/etc/my.cnf
 SAVE=/var/tmp/my.cnf.before-sweep
 
@@ -56,7 +59,7 @@ for overlay in "$ENGINE_DIR"/*.cnf; do
     # base.cnf is the reference, not an overlay.
     if [ "$cfg" = "base" ]; then continue; fi
     dir="$OUT/$cfg"
-    if [ -s "$dir/summary.txt" ]; then
+    if [ -s "$dir/summary.txt" ] && [ -s "$dir/ticket.json" ]; then
         echo "== $cfg (already done, skipped)"
         continue
     fi
