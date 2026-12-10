@@ -12,6 +12,12 @@ One folder per engine (or per configuration). Each folder holds what
 `python3 scripts/compare.py` reads every folder and writes `RESULTS.md` at the
 top of the repository.
 
+`reports/params/<engine>/<config>/` is the same layout for one parameter value:
+`variables.txt` (what the server really had), `overlay.cnf` (what was added),
+`summary.txt` (run settings) and one JSON per scenario. The folder `base` in
+`reports/params/mysql-8.4.13/` is the baseline measured a second time; keep it,
+it is the noise check.
+
 Rules for a fair comparison:
 
 1. Same host, same `my.cnf` values, same 4 vCPU and memory.
