@@ -1,25 +1,51 @@
 # db-stress-suite
 
-A load test for MySQL 8.0 that looks like real application traffic. It covers the
-four systems most teams run on one box: a **ticketing system**, a **payment
-service with JSON payloads**, **application logs**, and a **data warehouse**.
-Every table is seeded above 100,000 rows, so plans, caches and indexes behave
-like they do in production, not on an empty test table.
+A load test that looks like real application traffic on a large dataset. It
+covers the four systems most teams run on one box: a **ticketing system**, a
+**payment service with JSON payloads**, **application logs**, and a **data
+warehouse**.
 
-The generator is one Go binary with no runtime dependencies. It measures
-throughput, errors and p50/p95/p99 latency for each operation, and writes the
-result as JSON so you can compare two runs.
+It is also an **engine comparison kit**. The same dataset, the same binary and
+the same server settings run against MySQL Community Server, Percona Server for
+MySQL and MariaDB Server, so you can compare three engines on one host.
+
+The last run used a **15 GB dataset** with about **93 million rows**. See
+[RESULTS.md](RESULTS.md) for the full numbers and the recommendations.
+
+### Results so far, MySQL Community Server 8.4.13
+
+4 vCPU, 7.5 GB RAM, 2 GB buffer pool, 16 workers, 60 s per scenario.
+
+| Scenario | ops/s | errors | p50 | p99 |
+|---|---:|---:|---:|---:|
+| ticket | 20.9 | 0 | 6368 ms | 7744 ms |
+| payment | 0.6 | 0 | 95581 ms | 95581 ms |
+| log | 0.8 | 16 | 120001 ms | 120059 ms |
+| dwh | 0.2 | 16 | 120059 ms | 120059 ms |
+| mixed | 0.3 | 12 | 120027 ms | 120027 ms |
+| lock | 612.7 | 0 | 16 ms | 140 ms |
+| analytics | 0.2 | 15 | 120031 ms | 120032 ms |
+
+What the run showed:
+
+- Point writes stay in the low milliseconds at 5-15 million rows.
+- An index on a JSON generated column is about **33 times** faster than an
+  unindexed JSON path scan (2909 ms against 95581 ms).
+- 16 workers is too many for the heavy reports on this dataset: they pass the
+  120 s client timeout. All 59 errors are client timeouts, not server errors.
+- Percona 8.4.13-13 and MariaDB 11.4.13 have **not been run yet**. Their columns
+  in `RESULTS.md` will fill in when their folders land under `reports/`.
 
 ---
 
 ## What it covers
 
-| System | Tables | Rows seeded | Operations | What it stresses |
+| System | Tables | Rows in the 15 GB set | Operations | What it stresses |
 |---|---|---|---|---|
-| Ticketing | `t_tickets`, `t_ticket_events`, `t_agents` | 250,000 tickets, 400,000 events | open, agent queue, comment, close, full text search, SLA report | write transactions, row locks on hot rows, composite indexes, FULLTEXT |
-| Payments | `p_payments`, `p_ledger`, `p_refunds` | 250,000 payments, 500,000 ledger rows | create with JSON body, JSON lookup by indexed field, JSON path scan, idempotent replay, refund transaction, settlement report, JSON_TABLE splits | DECIMAL money, JSON type, generated column, unique key / error 1062, multi-row transactions |
-| Logs | `l_events` (range partitioned by day) | 500,000 lines | batch insert of 50, recent errors, count by level, trace prefix search, retention delete | append-heavy writes, partitions, time range scans |
-| Data warehouse | `f_sales`, `d_customer`, `d_product`, `d_date`, `f_sales_daily` | 600,000 facts, 100,000 customers, 20,000 products | bulk load, star join report, ROLLUP, window ranking, aggregate refresh with upsert | large scans, joins, temp tables, `ON DUPLICATE KEY UPDATE` |
+| Ticketing | `t_tickets`, `t_ticket_events`, `t_agents` | 3M tickets, 12M events | open, agent queue, comment, close, full text search, SLA report | write transactions, row locks, composite indexes, FULLTEXT |
+| Payments | `p_payments`, `p_ledger`, `p_refunds` | 5M payments, 12M ledger rows | create with JSON body, JSON lookup by generated column, JSON path scan, idempotent replay, refund transaction, settlement report, `JSON_TABLE` splits | DECIMAL money, JSON type, generated column, unique key / error 1062, multi-row transactions |
+| Logs | `l_events` (range partitioned by day) | 40M lines | batch insert of 50, recent errors, count by level, trace prefix search, retention delete | append-heavy writes, partitions, time range scans |
+| Data warehouse | `f_sales`, `d_customer`, `d_product`, `d_date`, `f_sales_daily` | 20M facts, 1M customers, 200k products | star join report, ROLLUP, window ranking, aggregate refresh with upsert | large scans, joins, temp tables, `ON DUPLICATE KEY UPDATE` |
 
 Extra scenarios:
 
@@ -29,56 +55,134 @@ Extra scenarios:
 - `lock` — two workers update the same two rows in opposite order and deadlock on
   purpose. A deadlock (error 1213) is the expected result, not a failure.
 
-### JSON in payments, and why the type matters
+### Portable SQL for three engines
 
-`p_payments.payload` is the MySQL **JSON** type, not `TEXT`:
+The schema is written to run on all three engines without edits:
 
-- MySQL validates the document on write and stores it in a binary form, so a
-  read is parsed, not re-parsed by the client.
-- `CHECK (JSON_SCHEMA_VALID(...))` rejects a payment without `method` or `card`.
-- `card_network` is a **STORED generated column** over `payload->>'$.card.network'`
-  with an index. This is how you filter on JSON at speed; `payment_json_lookup_indexed`
-  uses it.
-- `idx_payload_tags` is a **multi-valued index** over `payload->'$.tags'`.
-- `payment_json_path_scan` filters a JSON path with no index on purpose. Compare
-  its latency with the indexed lookup and you get the real cost of an unplanned
-  JSON query.
-- `payment_json_table_splits` uses `JSON_TABLE` to turn the `splits` array into
-  rows, which is how multi-currency payments are reported.
+- JSON is read with `JSON_UNQUOTE(JSON_EXTRACT(payload, '$.path'))`, not with the
+  `->>` operator, and there is no multi-valued index. MariaDB has neither.
+- On MySQL and Percona `p_payments.payload` is the native `JSON` type with a
+  stored generated column `card_network` and an index on it.
+- On MariaDB the same column is `LONGTEXT` with `CHECK (JSON_VALID(payload))`,
+  which is what MariaDB offers instead of a JSON type.
+- No engine-specific syntax in the workload, so the same `dbstress` binary
+  measures all three.
 
 ---
 
-## Quick start
+## Reproduce a run
 
-On a test host only. The suite creates and fills the `stressdb` database.
+On a test host only. Everything lives in the `stressdb` database.
+
+### 1. Build both binaries
 
 ```bash
-# 1. schema and data (about 10 minutes on a 4 vCPU VM, needs MySQL root)
-mysql -u root < sql/01-schema.sql
-mysql -u root < sql/02-seed.sql
-
-# 2. build
-go build -o dbstress ./cmd/dbstress
-
-# 3. one scenario, 16 workers, 60 seconds
-./dbstress -dsn 'root@tcp(127.0.0.1:3306)/stressdb?parseTime=true&loc=UTC' \
-           -scenario mixed -workers 16 -duration 60s
-
-# 4. keep the numbers
-./dbstress -scenario payment -workers 32 -duration 120s -out payment-32w.json
-
-# 5. fail the job when latency is too high
-./dbstress -scenario ticket -workers 16 -duration 60s -max-p99 250ms
+go build -o dbstress ./cmd/dbstress     # the load generator
+go build -o dbseed   ./cmd/dbseed       # the dataset generator
 ```
 
-`scripts/setup.sh` does steps 1 and 2. `scripts/run.sh` runs every scenario and
-keeps one JSON file per scenario.
+### 2. Generate the dataset (TSV, about 10 GB)
 
-### Flags
+```bash
+./dbseed -dir /var/tmp/csv \
+         -tickets 3000000 -events 12000000 -payments 5000000 \
+         -ledger 12000000 -logs 40000000 -facts 20000000 \
+         -customers 1000000 -products 200000
+```
+
+`dbseed` writes plain TSV. It takes about 3 minutes, which is much faster than
+generating the rows inside the database.
+
+### 3. Create the schema, load, then build the indexes
+
+```bash
+# MySQL or Percona
+ENGINE=mysql   CSV_DIR=/var/tmp/csv PARALLEL=4 ./sql/load-data.sh
+
+# MariaDB
+ENGINE=mariadb CSV_DIR=/var/tmp/csv PARALLEL=4 ./sql/load-data.sh
+```
+
+`sql/load-data.sh` does four things, in this order, on purpose:
+
+1. Creates the tables **without secondary indexes**.
+2. Loads reference rows (agents, calendar, channels).
+3. Loads the big tables with **4 parallel `LOAD DATA LOCAL INFILE` sessions**,
+   with `foreign_key_checks=0`, `unique_checks=0` and `sql_log_bin=0`.
+4. Adds keys, foreign keys, CHECK constraints and the FULLTEXT index
+   **afterwards**. Building an index once over a finished table is far cheaper
+   than maintaining it for every inserted row.
+
+`sql/01-indexes.sql` starts with `SET foreign_key_checks = 0`, so InnoDB builds
+each foreign key in place. Without it, the `ALTER` copies the whole table: at
+12 million ledger rows that turns a minute into half an hour.
+
+### 4. Run the battery
+
+```bash
+export DSN='stress:Stress2026@tcp(127.0.0.1:3306)/stressdb?parseTime=true&loc=UTC'
+./scripts/engine-test.sh mysql-8.4.13 16 60
+```
+
+This runs all seven scenarios at 16 workers for 60 seconds each and writes
+`reports/mysql-8.4.13/` — one JSON and one text file per scenario, plus
+`system.txt` with the server version, cores, memory and table sizes.
+
+### 5. Compare the engines
+
+```bash
+python3 scripts/compare.py     # writes RESULTS.md
+```
+
+---
+
+## Fair comparison rules
+
+1. Same host, same `my.cnf`, same core count and memory for every engine.
+2. Same dataset, loaded by the same script, from an **empty data directory**.
+   Never reuse a data directory across engines.
+3. Same `dbstress` binary, same worker count, same duration.
+4. One change at a time. Restart the server before a run so the buffer pool
+   starts cold.
+
+### Server settings used
+
+```ini
+innodb_buffer_pool_size       = 2G
+innodb_buffer_pool_instances  = 2
+innodb_flush_log_at_trx_commit = 1
+innodb_flush_method           = O_DIRECT
+local_infile                  = ON
+max_connections               = 300
+socket                        = /var/lib/mysql/mysql.sock
+```
+
+### How each engine was installed
+
+The host antivirus blocks `.rpm` downloads, so all three engines were installed
+from the **official `.tar.xz` tarball** into `/usr/local/mysql`, with a small
+systemd unit. The install method is the same for all three, so the comparison
+stays fair.
+
+### Versions
+
+| Engine | Version used | Note |
+|---|---|---|
+| MySQL Community Server | 8.4.13 | LTS release |
+| Percona Server for MySQL | 8.4.13-13 | community build, same 8.4 line |
+| MariaDB Server | 11.4.13 | MariaDB has **no 8.4 line**; 11.4 is its current LTS |
+
+MySQL and Percona share the 8.4 line, so their numbers are directly comparable.
+MariaDB is a different lineage, so compare it as "the MariaDB LTS" and not as
+"the same version".
+
+---
+
+## Flags
 
 | Flag | Default | Meaning |
 |---|---|---|
-| `-dsn` | `root@tcp(127.0.0.1:3306)/stressdb?parseTime=true&loc=UTC` | MySQL connection string |
+| `-dsn` | `root@tcp(127.0.0.1:3306)/stressdb?parseTime=true&loc=UTC` | connection string |
 | `-scenario` | `mixed` | `ticket`, `payment`, `log`, `dwh`, `mixed`, `lock`, `analytics`, or `list` |
 | `-workers` | `16` | concurrent workers |
 | `-duration` | `60s` | run time |
@@ -86,33 +190,10 @@ keeps one JSON file per scenario.
 | `-out` | empty | write the result as JSON |
 | `-max-p99` | `0` | exit 1 when any p99 is above this |
 
-### Output
-
-Real output: 8 workers, 8 seconds, 4 vCPU / 8 GB VM, MySQL 8.0.46.
-
-```
-mysql 8.0.46   database stressdb
-scenario ticketing   workers 8   duration 8s
-
-              operation  count  errors  ops/s        p50        p95         p99        max
-            ticket_open    141       0   17.3     11.76ms    35.53ms    54.61ms   885.84ms
- ticket_list_agent_queue    187       0   22.9     13.21ms    40.37ms    76.49ms    84.65ms
-         ticket_comment    183       0   22.4     12.31ms    34.90ms    74.31ms   870.34ms
-           ticket_close     75       0    9.2     13.02ms    30.69ms    36.82ms    50.53ms
- ticket_fulltext_search     67       0    8.2    187.81ms   957.52ms  1155.16ms  1489.84ms
-      ticket_sla_report     41       0    5.0    639.12ms  1181.68ms  1212.57ms  6772.77ms
-
-total 694 operations in 8.2s = 85.1 ops/s, 0 errors
-```
-
-The slow rows are the point: `ticket_fulltext_search` scans a FULLTEXT index and
-`ticket_sla_report` aggregates 30 days of tickets. Both show what one report does
-to the other operations on the same box.
-
 ### Choosing worker counts
 
-One box has a fixed number of cores. Heavy warehouse queries (10-15 s each) take
-the CPU, so the operation mix decides the numbers:
+One box has a fixed number of cores. Heavy warehouse queries take the CPU, so
+the operation mix decides the numbers:
 
 - `payment`, `log`, `ticket`: 16-32 workers.
 - `dwh`, `analytics`: 2-4 workers. More workers only add queue time.
@@ -127,30 +208,29 @@ the CPU, so the operation mix decides the numbers:
   waits, scans or disk stalls.
 - **errors** should be zero except in `lock` (deadlocks are the goal) and
   `payment_idempotent_replay` (error 1062 is caught and counted as success).
-- Compare runs with the same seed and the same row counts. Change one thing at a
-  time: a buffer pool size, an index, a connection limit.
-
-Useful pairs to compare:
-
-| Change | Watch |
-|---|---|
-| buffer pool size | `payment_json_path_scan`, `dwh_star_join_report` |
-| index on a JSON generated column | `payment_json_lookup_indexed` |
-| more workers | p99 of every write operation |
-| `analytics` vs `mixed` | write latency under report load |
+- A scenario that ends with `context deadline exceeded` means single queries
+  ran past the client timeout. On a big dataset this is a real finding, not a
+  bug: the report query is too heavy for that worker count.
 
 ---
 
 ## Layout
 
 ```
-cmd/dbstress/          CLI
-internal/bench/        worker pool, latency histogram, result type
-internal/workload/     one file per system, plus mixed/lock scenarios
-sql/01-schema.sql      tables, indexes, JSON checks, partitions
-sql/02-seed.sql        over 100k rows per system (about 2.5M rows total)
-sql/03-reset.sql       drop the database
-scripts/               setup and a full battery of runs
+cmd/dbstress/           load generator CLI
+cmd/dbseed/             dataset generator (TSV, fast)
+internal/bench/         worker pool, latency histogram, result type
+internal/workload/      one file per system, plus mixed/lock scenarios
+sql/01-schema.sql       MySQL and Percona tables
+sql/01-indexes.sql      keys, foreign keys, CHECK, FULLTEXT (after load)
+sql/01-schema-mariadb.sql   MariaDB tables (JSON as LONGTEXT + JSON_VALID)
+sql/01-indexes-mariadb.sql  MariaDB keys and FULLTEXT
+sql/load-data.sh        parallel load + index build
+sql/02-seed.sql         small seed (about 2.5M rows) for a quick check
+sql/03-reset.sql        drop the database
+scripts/engine-test.sh  run all seven scenarios into reports/<name>/
+scripts/compare.py      read every report folder, write RESULTS.md
+reports/                one folder per engine
 ```
 
 ## Safety

@@ -1,0 +1,80 @@
+{
+  "scenario": "payments",
+  "workers": 16,
+  "duration_seconds": 95.74693658,
+  "total_ops": 54,
+  "total_errors": 0,
+  "ops_per_second": 0.5639867125657965,
+  "ops": [
+    {
+      "name": "payment_create_with_json",
+      "count": 12,
+      "errors": 0,
+      "ops_per_second": 0.12533038057017698,
+      "p50_ms": 15.56,
+      "p95_ms": 159.85,
+      "p99_ms": 159.85,
+      "max_ms": 160.92
+    },
+    {
+      "name": "payment_json_lookup_indexed",
+      "count": 11,
+      "errors": 0,
+      "ops_per_second": 0.1148861821893289,
+      "p50_ms": 2909.12,
+      "p95_ms": 2911.92,
+      "p99_ms": 2911.92,
+      "max_ms": 2912.11
+    },
+    {
+      "name": "payment_json_path_scan",
+      "count": 3,
+      "errors": 0,
+      "ops_per_second": 0.031332595142544245,
+      "p50_ms": 95580.74,
+      "p95_ms": 95580.74,
+      "p99_ms": 95580.74,
+      "max_ms": 95743.78
+    },
+    {
+      "name": "payment_idempotent_replay",
+      "count": 7,
+      "errors": 0,
+      "ops_per_second": 0.07310938866593658,
+      "p50_ms": 14.85,
+      "p95_ms": 118.31,
+      "p99_ms": 118.31,
+      "max_ms": 118.44
+    },
+    {
+      "name": "payment_refund_tx",
+      "count": 8,
+      "errors": 0,
+      "ops_per_second": 0.08355358704678466,
+      "p50_ms": 6.24,
+      "p95_ms": 55.3,
+      "p99_ms": 55.3,
+      "max_ms": 165.02
+    },
+    {
+      "name": "payment_settlement_report",
+      "count": 5,
+      "errors": 0,
+      "ops_per_second": 0.05222099190424041,
+      "p50_ms": 92797.68,
+      "p95_ms": 92826.11,
+      "p99_ms": 92826.11,
+      "max_ms": 95540.57
+    },
+    {
+      "name": "payment_json_table_splits",
+      "count": 8,
+      "errors": 0,
+      "ops_per_second": 0.08355358704678466,
+      "p50_ms": 75654.37,
+      "p95_ms": 75814.3,
+      "p99_ms": 75814.3,
+      "max_ms": 75816.38
+    }
+  ]
+}

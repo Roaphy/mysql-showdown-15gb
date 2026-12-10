@@ -32,7 +32,7 @@ func batchInsertLogs(ctx context.Context, db *sql.DB) error {
 		if i > 0 {
 			sb.WriteString(",")
 		}
-		sb.WriteString("(NOW(3), ?, ?, REPLACE(UUID(), '-', ''), ?, CAST(? AS JSON))")
+		sb.WriteString("(NOW(3), ?, ?, REPLACE(UUID(), '-', ''), ?, ?)")
 		args = append(args,
 			pick("DEBUG", "INFO", "INFO", "WARN", "ERROR"),
 			pick("api", "checkout", "worker", "auth"),

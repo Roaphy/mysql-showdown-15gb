@@ -1,0 +1,15 @@
+mysql 8.4.13   database stressdb
+scenario payments   workers 16   duration 1m0s
+
+                    operation  count  errors  ops/s         p50         p95         p99max
+     payment_create_with_json     12       0    0.1     15.56ms    159.85ms    159.85ms160.92ms
+  payment_json_lookup_indexed     11       0    0.1   2909.12ms   2911.92ms   2911.92ms2912.11ms
+       payment_json_path_scan      3       0    0.0  95580.74ms  95580.74ms  95580.74ms95743.78ms
+    payment_idempotent_replay      7       0    0.1     14.85ms    118.31ms    118.31ms118.44ms
+            payment_refund_tx      8       0    0.1      6.24ms     55.30ms     55.30ms165.02ms
+    payment_settlement_report      5       0    0.1  92797.68ms  92826.11ms  92826.11ms95540.57ms
+    payment_json_table_splits      8       0    0.1  75654.37ms  75814.30ms  75814.30ms75816.38ms
+
+total 54 operations in 95.7s = 0.6 ops/s, 0 errors
+
+wrote reports/mysql-8.4.13/payment.json

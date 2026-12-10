@@ -1,0 +1,63 @@
+{
+  "scenario": "logs",
+  "workers": 16,
+  "duration_seconds": 173.51650432899999,
+  "total_ops": 133,
+  "total_errors": 16,
+  "ops_per_second": 0.7664976914692926,
+  "ops": [
+    {
+      "name": "log_batch_insert_50",
+      "count": 64,
+      "errors": 0,
+      "ops_per_second": 0.3688409943912385,
+      "p50_ms": 25.72,
+      "p95_ms": 104.29,
+      "p99_ms": 129.1,
+      "max_ms": 155.11
+    },
+    {
+      "name": "log_recent_errors",
+      "count": 33,
+      "errors": 0,
+      "ops_per_second": 0.19018363773298236,
+      "p50_ms": 5.81,
+      "p95_ms": 95.85,
+      "p99_ms": 105.55,
+      "max_ms": 106.6
+    },
+    {
+      "name": "log_count_by_level_day",
+      "count": 16,
+      "errors": 16,
+      "ops_per_second": 0.09221024859780963,
+      "p50_ms": 120001.04,
+      "p95_ms": 120059.39,
+      "p99_ms": 120059.39,
+      "max_ms": 120060.14
+    },
+    {
+      "name": "log_trace_prefix",
+      "count": 15,
+      "errors": 0,
+      "ops_per_second": 0.08644710806044653,
+      "p50_ms": 2.91,
+      "p95_ms": 11.85,
+      "p99_ms": 11.85,
+      "max_ms": 47.63
+    },
+    {
+      "name": "log_retention_delete",
+      "count": 5,
+      "errors": 0,
+      "ops_per_second": 0.02881570268681551,
+      "p50_ms": 31025.73,
+      "p95_ms": 31565.62,
+      "p99_ms": 31565.62,
+      "max_ms": 32101.11
+    }
+  ],
+  "error_samples": {
+    "context deadline exceeded": 16
+  }
+}

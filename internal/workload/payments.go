@@ -41,7 +41,7 @@ func createPayment(ctx context.Context, db *sql.DB) error {
 	amount := float64(randInt(500000)) / 100
 	res, err := tx.ExecContext(ctx,
 		`INSERT INTO p_payments (idempotency_key, account_id, amount, currency, status, payload)
-		 VALUES (UUID(), ?, ?, ?, 'pending', CAST(? AS JSON))`,
+		 VALUES (UUID(), ?, ?, ?, 'pending', ?)`,
 		randInt(100000), amount, pick("EUR", "USD", "GBP"),
 		paymentPayload(pick("visa", "mastercard", "amex"), "EUR", randInt(3)))
 	if err != nil {
@@ -82,8 +82,8 @@ func paymentJSONScan(ctx context.Context, db *sql.DB) error {
 	return db.QueryRowContext(ctx,
 		`SELECT COUNT(*)
 		   FROM p_payments
-		  WHERE payload->>'$.metadata.attempt' > 1
-		    AND payload->>'$.method' = 'card'`).Scan(&n)
+		  WHERE JSON_UNQUOTE(JSON_EXTRACT(payload, '$.metadata.attempt')) > 1
+		    AND JSON_UNQUOTE(JSON_EXTRACT(payload, '$.method')) = 'card'`).Scan(&n)
 }
 
 // idempotentReplay: the same key twice. The second insert must fail with 1062,
@@ -92,7 +92,7 @@ func idempotentReplay(ctx context.Context, db *sql.DB) error {
 	key := "stress-suite-idempotency-key"
 	_, err := db.ExecContext(ctx,
 		`INSERT INTO p_payments (idempotency_key, account_id, amount, currency, status, payload)
-		 VALUES (?, ?, 19.99, 'EUR', 'pending', CAST(? AS JSON))`,
+		 VALUES (?, ?, 19.99, 'EUR', 'pending', ?)`,
 		key, randInt(100000), paymentPayload("visa", "EUR", 1))
 	if err != nil && !isDuplicate(err) {
 		return err

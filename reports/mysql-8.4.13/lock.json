@@ -1,0 +1,20 @@
+{
+  "scenario": "lock",
+  "workers": 16,
+  "duration_seconds": 60.019956208,
+  "total_ops": 36777,
+  "total_errors": 0,
+  "ops_per_second": 612.7461984901953,
+  "ops": [
+    {
+      "name": "two_row_update_deadlock",
+      "count": 36777,
+      "errors": 0,
+      "ops_per_second": 612.7461984901953,
+      "p50_ms": 15.79,
+      "p95_ms": 84.05,
+      "p99_ms": 139.69,
+      "max_ms": 451.17
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+mysql 8.4.13   database stressdb
+scenario analytics   workers 16   duration 1m0s
+
+                    operation  count  errors  ops/s          p50          p95          p99max
+     payment_create_with_json      4       0    0.0      78.55ms      78.61ms      78.61ms94.07ms
+  payment_json_lookup_indexed      2       0    0.0     715.03ms     715.03ms     715.03ms1222.71ms
+       payment_json_path_scan      1       1    0.0  120001.06ms  120001.06ms  120001.06ms120001.06ms
+    payment_idempotent_replay      0       0    0.0       0.00ms       0.00ms       0.00ms0.00ms
+            payment_refund_tx      0       0    0.0       0.00ms       0.00ms       0.00ms0.00ms
+    payment_settlement_report      2       2    0.0  120000.29ms  120000.29ms  120000.29ms120033.62ms
+    payment_json_table_splits      0       0    0.0       0.00ms       0.00ms       0.00ms0.00ms
+            dwh_bulk_load_200      1       0    0.0    3004.84ms    3004.84ms    3004.84ms3004.84ms
+         dwh_star_join_report      6       6    0.0  120001.09ms  120032.18ms  120032.18ms120032.73ms
+            dwh_rollup_report      4       4    0.0  120031.36ms  120031.56ms  120031.56ms120033.72ms
+           dwh_window_ranking      1       1    0.0  120000.45ms  120000.45ms  120000.45ms120000.45ms
+        dwh_aggregate_refresh      3       0    0.0     257.77ms     257.77ms     257.77ms85487.88ms
+          log_batch_insert_50      1       0    0.0     595.43ms     595.43ms     595.43ms595.43ms
+            log_recent_errors      0       0    0.0       0.00ms       0.00ms       0.00ms0.00ms
+       log_count_by_level_day      1       1    0.0  120001.18ms  120001.18ms  120001.18ms120001.18ms
+             log_trace_prefix      0       0    0.0       0.00ms       0.00ms       0.00ms0.00ms
+         log_retention_delete      0       0    0.0       0.00ms       0.00ms       0.00ms0.00ms
+
+total 26 operations in 123.0s = 0.2 ops/s, 15 errors
+  error x15: context deadline exceeded
+
+wrote reports/mysql-8.4.13/analytics.json

@@ -1,0 +1,32 @@
+mysql 8.4.13   database stressdb
+scenario mixed   workers 16   duration 1m0s
+
+                    operation  count  errors  ops/s          p50          p95          p99max
+                  ticket_open      2       0    0.0      37.72ms      37.72ms      37.72ms79.85ms
+      ticket_list_agent_queue      7       0    0.0    7954.00ms    8019.65ms    8019.65ms8022.03ms
+               ticket_comment      7       0    0.0      72.82ms      77.02ms      77.02ms88.65ms
+                 ticket_close      0       0    0.0       0.00ms       0.00ms       0.00ms0.00ms
+       ticket_fulltext_search      4       0    0.0    7228.22ms    7454.15ms    7454.15ms19966.18ms
+            ticket_sla_report      1       1    0.0  120000.44ms  120000.44ms  120000.44ms120000.44ms
+     payment_create_with_json      3       0    0.0      32.68ms      32.68ms      32.68ms40.24ms
+  payment_json_lookup_indexed      4       0    0.0     485.87ms    1104.28ms    1104.28ms1889.86ms
+       payment_json_path_scan      3       2    0.0  120005.56ms  120005.56ms  120005.56ms120054.43ms
+    payment_idempotent_replay      2       0    0.0     111.78ms     111.78ms     111.78ms364.02ms
+            payment_refund_tx      1       0    0.0      64.61ms      64.61ms      64.61ms64.61ms
+    payment_settlement_report      3       1    0.0  118161.20ms  118161.20ms  118161.20ms120053.81ms
+    payment_json_table_splits      2       2    0.0  120000.90ms  120000.90ms  120000.90ms120000.92ms
+          log_batch_insert_50      7       0    0.0     512.06ms     565.80ms     565.80ms701.46ms
+            log_recent_errors      0       0    0.0       0.00ms       0.00ms       0.00ms0.00ms
+       log_count_by_level_day      1       1    0.0  120027.02ms  120027.02ms  120027.02ms120027.02ms
+             log_trace_prefix      1       0    0.0      26.91ms      26.91ms      26.91ms26.91ms
+         log_retention_delete      1       0    0.0   39308.07ms   39308.07ms   39308.07ms39308.07ms
+            dwh_bulk_load_200      2       0    0.0    2604.58ms    2604.58ms    2604.58ms5174.69ms
+         dwh_star_join_report      4       4    0.0  120004.72ms  120006.55ms  120006.55ms120054.41ms
+            dwh_rollup_report      0       0    0.0       0.00ms       0.00ms       0.00ms0.00ms
+           dwh_window_ranking      1       1    0.0  120000.95ms  120000.95ms  120000.95ms120000.95ms
+        dwh_aggregate_refresh      4       0    0.0      39.29ms   49203.03ms   49203.03ms53655.80ms
+
+total 60 operations in 173.9s = 0.3 ops/s, 12 errors
+  error x12: context deadline exceeded
+
+wrote reports/mysql-8.4.13/mixed.json

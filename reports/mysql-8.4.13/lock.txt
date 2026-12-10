@@ -1,0 +1,9 @@
+mysql 8.4.13   database stressdb
+scenario lock   workers 16   duration 1m0s
+
+                operation  count  errors  ops/s      p50      p95       p99max
+  two_row_update_deadlock  36777       0  612.7  15.79ms  84.05ms  139.69ms451.17ms
+
+total 36777 operations in 60.0s = 612.7 ops/s, 0 errors
+
+wrote reports/mysql-8.4.13/lock.json
