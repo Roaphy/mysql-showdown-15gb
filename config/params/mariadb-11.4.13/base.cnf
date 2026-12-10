@@ -12,7 +12,7 @@ max_connections=300
 skip_name_resolve=ON
 character-set-server=utf8mb4
 innodb_buffer_pool_size=2G
-innodb_buffer_pool_instances=2
+# MariaDB removed innodb_buffer_pool_instances, so the line is not here.
 innodb_flush_log_at_trx_commit=1
 innodb_flush_method=O_DIRECT
 
