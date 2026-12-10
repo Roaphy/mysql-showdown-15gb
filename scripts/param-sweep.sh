@@ -22,6 +22,10 @@
 #   OPTO        per-operation timeout, default 60s (keeps a slow report bounded)
 #   SCENARIOS   scenarios to run, default "ticket log dwh"
 #   DSN         connection string
+#   SERVICE     systemd unit to restart, default mysqld (mariadb for MariaDB)
+#   CNF         config file the unit reads, default /etc/my.cnf
+#   MYSQL       client binary, default mysql
+#   MYSQLADMIN  ping binary, default mysqladmin
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -34,21 +38,30 @@ RUN=${RUN:-1}
 SCENARIOS=${SCENARIOS:-"ticket log dwh"}
 DSN=${DSN:-stress:Stress2026@tcp(127.0.0.1:3306)/stressdb?parseTime=true&loc=UTC}
 OUT="reports/params/$ENGINE/run-$RUN"
-CNF=/etc/my.cnf
+SERVICE=${SERVICE:-mysqld}
+CNF=${CNF:-/etc/my.cnf}
+MYSQL=${MYSQL:-mysql}
+MYSQLADMIN=${MYSQLADMIN:-mysqladmin}
 SAVE=/var/tmp/my.cnf.before-sweep
 
 mkdir -p "$OUT"
-cp "$CNF" "$SAVE"
+# If the file on disk came from a sweep that was interrupted, it still holds an
+# overlay. Saving it would keep that overlay forever, so save the base instead.
+if grep -q 'Base server configuration for the parameter sweep' "$CNF"; then
+    cp "$ENGINE_DIR/base.cnf" "$SAVE"
+else
+    cp "$CNF" "$SAVE"
+fi
 restore() {
     cp "$SAVE" "$CNF"
-    systemctl restart mysqld || true
+    systemctl restart "$SERVICE" || true
     echo "==> restored $CNF"
 }
 trap restore EXIT
 
 wait_up() {
     for _ in $(seq 1 60); do
-        if mysqladmin ping --silent >/dev/null 2>&1; then return 0; fi
+        if $MYSQLADMIN ping --silent >/dev/null 2>&1; then return 0; fi
         sleep 2
     done
     return 1
@@ -68,20 +81,25 @@ for overlay in "$ENGINE_DIR"/*.cnf; do
     cp "$overlay" "$dir/overlay.cnf"
     { cat "$ENGINE_DIR/base.cnf"; echo; cat "$overlay"; } > "$CNF"
 
-    systemctl restart mysqld
+    systemctl restart "$SERVICE"
     if ! wait_up; then
         echo "server did not start with $cfg" > "$dir/summary.txt"
         cp "$SAVE" "$CNF"
         continue
     fi
 
-    mysql -e "SELECT VERSION() AS version, @@innodb_buffer_pool_size AS pool,
-                     @@innodb_redo_log_capacity AS redo, @@innodb_log_buffer_size AS logbuf,
+    $MYSQL -e "SELECT VERSION() AS version, @@innodb_buffer_pool_size AS pool,
+                     @@innodb_log_buffer_size AS logbuf,
                      @@innodb_flush_log_at_trx_commit AS flush_tx,
                      @@innodb_flush_method AS flush_method,
                      @@innodb_doublewrite AS dblwr, @@log_bin AS log_bin,
                      @@innodb_adaptive_hash_index AS ahash,
                      @@tmp_table_size AS tmp_table;" > "$dir/variables.txt" 2>&1
+    # Redo log size has a different variable name per engine
+    # (innodb_redo_log_capacity in MySQL 8.4, innodb_log_file_size in MariaDB).
+    { $MYSQL -N -e "SELECT @@innodb_redo_log_capacity;" \
+          || $MYSQL -N -e "SELECT @@innodb_log_file_size;"; } \
+        >> "$dir/variables.txt" 2>&1 || true
 
     for scenario in $SCENARIOS; do
         ./dbstress -dsn "$DSN" -scenario "$scenario" -workers "$WORKERS" \

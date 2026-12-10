@@ -80,9 +80,11 @@ which is far too small for a 15 GB dataset, so raising it is a real change.
 ## How the sweep runs
 
 ```bash
-# on the database host, as root
-ENGINE_DIR=config/params/mysql-8.4.13 WORKERS=8 SECS=40 OPTO=60s \
-    ./scripts/param-sweep.sh
+# on the database host, as root, three times
+for R in 1 2 3; do
+  RUN=$R ENGINE_DIR=config/params/mysql-8.4.13 WORKERS=8 SECS=40 OPTO=60s \
+      ./scripts/param-sweep.sh
+done
 python3 scripts/param-compare.py mysql-8.4.13
 ```
 
@@ -90,69 +92,79 @@ python3 scripts/param-compare.py mysql-8.4.13
 restarts the server, waits until it answers, records the live variables, runs
 the short battery (`ticket`, `log`, `dwh` at 8 workers for 40 s with a 60 s
 operation cap), and puts the original file back at the end. One folder per
-config lands in `reports/params/mysql-8.4.13/<config>/`.
+config and per run lands in `reports/params/mysql-8.4.13/run-<N>/`.
 
-`scripts/param-compare.py` prints the change against `00-baseline` and marks
-anything inside a +/-5% band as noise.
+`RUN` is the only thing that separates the three runs. `scripts/param-compare.py`
+averages each config over the runs and measures the spread of the same config
+between runs. That spread is the noise floor of the host.
 
-## Measured effect
+## Measured effect: three runs, and they disagree
 
 Measured on MySQL 8.4.13, 15.2 GB dataset, `ticket`, `log` and `dwh` at 8
-workers, 40 s each, one cold start per config. Numbers are ops/s.
+workers, 40 s each, one cold start per config, **three full runs**. Numbers are
+ops/s, averaged over the three runs.
 
-| Config | Change against the base file | ticket | log | dwh | Reading |
-|---|---|---:|---:|---:|---|
-| `00-baseline` | none | 21.7 | 0.6 | 0.2 | reference |
-| `base` | **none, a second run of the same file** | 14.5 | 0.5 | - | **repeatability check** |
-| `10-pool-4g` | pool 2 GB -> 4 GB | 16.0 | 0.8 | 0.2 | inside the repeat spread |
-| `20-redo-4g` | redo log 100 MB -> 4 GB | 14.0 | 0.6 | 0.2 | inside the repeat spread |
-| `30-flush-2` | commit flush 1 -> 2 | 12.7 | **1.0** | 0.2 | **+57% on log writes** |
-| `40-dblwr-off` | doublewrite ON -> OFF | 10.7 | 0.6 | 0.2 | ticketing clearly worse |
-| `50-binlog-off` | binary log off | 22.4 | 0.4 | 0.3 | no gain on writes |
-| `60-flush-fsync` | O_DIRECT -> fsync | 13.8 | 0.4 | 0.1 | worse on two of three |
-| `70-tmp-1g` | temp tables 16 MB -> 1 GB | 16.5 | 0.6 | 0.2 | no change |
-| `80-ahash-on` | adaptive hash index OFF -> ON | 18.5 | 0.8 | 0.2 | inside the repeat spread |
+| Config | Change against the base file | ticket | spread | log | dwh |
+|---|---|---:|---:|---:|---:|
+| `00-baseline` | none | **22.3** | 4% | 0.35 | 0.17 |
+| `10-pool-4g` | pool 2 GB -> 4 GB | 16.9 | 30% | 0.46 | 0.17 |
+| `20-redo-4g` | redo log 100 MB -> 4 GB | 15.5 | 14% | 0.41 | 0.22 |
+| `30-flush-2` | commit flush 1 -> 2 | 15.7 | 32% | 0.47 | 0.18 |
+| `40-dblwr-off` | doublewrite ON -> OFF | 13.4 | 34% | 0.31 | 0.18 |
+| `50-binlog-off` | binary log off | 17.9 | 61% | 0.34 | 0.20 |
+| `60-flush-fsync` | O_DIRECT -> fsync | 16.2 | 46% | 0.29 | 0.17 |
+| `70-tmp-1g` | temp tables 16 MB -> 1 GB | 16.5 | 9% | 0.38 | 0.18 |
+| `80-ahash-on` | adaptive hash index OFF -> ON | 16.0 | 32% | 0.45 | 0.17 |
 
-Full detail: `reports/params/mysql-8.4.13/`, or run
-`python3 scripts/param-compare.py mysql-8.4.13` again.
+### The important row is the baseline
 
-### Read this before you trust any row
+The baseline is repeatable: 21.69, 22.66 and 22.43 ops/s, a 4% spread. **Every
+overlay is 20-40% lower than that**, including overlays that only change a
+durability flag (`40-dblwr-off`) or nothing that the ticketing query path reads
+(`70-tmp-1g`, `80-ahash-on`).
 
-The folder `base` is the same configuration as `00-baseline`, measured again by
-accident. It is the most useful row in the table:
+Two checks show that this gap is not caused by the parameter itself:
 
-- ticketing: 21.7 then 14.5 ops/s, a **33% drop with no change at all**;
-- log: 0.6 then 0.5 ops/s, a 25% drop with no change at all.
+- A baseline run re-measured **after** the last sweep finished, on a fresh
+  server start, gave **23.2 ops/s** on `ticket`. So the last position in the
+  queue is not slow.
+- The same `80-ahash-on` overlay, applied on its own right after that check,
+  gave **24.3 ops/s** on `ticket`, against 16.0 as the mean inside the sweep.
 
-So a difference below about 30% in this sweep is **not a result**. It is the
-spread of this host (4 vCPU, shared virtual disk, 15 GB of data, 40 s per
-scenario). Only one change went clearly above that spread:
+So the same configuration produced 24.3 and 13.4-17.9 ops/s on the same host,
+same data, same workers. The difference is not the parameter. The likely causes
+are the state the sweep leaves behind (the workload grows the tables and deletes
+log rows during every config) and the page cache of the virtual disk. This test
+does not separate them.
 
-- `innodb_flush_log_at_trx_commit=2` gave **+57%** on the write-heavy log
-  scenario, and it costs durability: a host crash can lose up to one second of
-  committed transactions. It is a choice about data loss, not a free speed-up.
+**What follows from it:** this sweep can tell you that a parameter is a
+**default**, and it can confirm a parameter you already know you need. It cannot
+rank parameters on this host, and a 20-40% gap in this table is **not proof**
+that a setting hurts.
 
-Three changes moved the other way, and two of them are worth knowing:
+### What the three runs did prove
 
-- `innodb_doublewrite=OFF` made ticketing **51% worse**, so the saved page write
-  did not pay for itself here.
-- `innodb_flush_method=fsync` made ticketing 36% and log 33% worse than
-  `O_DIRECT`, which is the expected direction on a virtual disk.
-- turning the binary log off gave no write gain (22.4 against 21.7 on ticketing),
-  because the write path was not log-bound at 8 workers.
+The first, single-run version of this page called
+`innodb_flush_log_at_trx_commit=2` a "+57% win on log writes" and
+`innodb_doublewrite=OFF` a "51% loss on ticketing". Both claims are gone:
+
+- `log` moves between 0.16 and 1.00 ops/s for the **same** baseline (138%
+  spread), because a 40 s window only finishes a handful of operations. Nothing
+  measured there is a result.
+- `dwh` sits at 0.17 ops/s in every config, with a 21-55% spread. It cannot
+  separate configs at this size.
+- `ticket` is the only scenario that repeats well, and its spread across runs is
+  still 9-61% per overlay.
 
 ### Honest limits of this sweep
 
-- One run per config. With a 30% repeat spread you need **three runs and the
-  median** before you accept a change. The script can do this: run it three
-  times into three engine folders, or repeat the whole sweep and compare.
-- 40 s and 8 workers is a short probe. It shows direction, not a stable number.
-- The 60 s operation cap stops the longest reports, so `dwh` reads 0.2 ops/s in
-  almost every row. It cannot separate configs at that size; use a longer run
-  with 2-4 workers for the warehouse.
-- A restart per config is correct, but the operating system page cache still
-  holds data from the run before. The first config therefore starts warmer than
-  the last.
+- 40 s and 8 workers is a short probe on a slow virtual disk. The write path and
+  the page cache dominate the number.
+- A restart per config is correct, but the OS page cache and the table growth
+  are shared across the whole run, so configs are not independent.
+- Three runs give a noise floor of about 138% on `log` and 29% on `dwh` on this
+  host. A meaningful tuning result needs a bigger dataset window or a faster
+  disk, not more repetitions of this one.
 
 ## What to keep
 
@@ -163,13 +175,17 @@ come with a condition:
    prove a gain at 40 s, but 128 MB cannot hold a working set of 15 GB, and every
    full-battery run in this repository used 2 GB. Size it to 50-70% of RAM on a
    dedicated host (4 GB here).
-2. **`innodb_flush_log_at_trx_commit=2`, only for load or analytics hosts** that
-   can lose the last second of commits. It is the one measured win (+57% on log
-   writes). Never on a payments primary.
+2. **`innodb_flush_method=O_DIRECT`**, which this host does not choose by itself
+   even though it supports it. It removes double caching. The sweep shows the
+   `fsync` overlay lower on two of three scenarios in every run, and the reason
+   is the same on any host with a real storage cache.
+
+`innodb_flush_log_at_trx_commit=2` is **not** on this list any more. It trades up
+to one second of committed data for speed, and the second and third runs did not
+reproduce the win the first run showed.
 
 Everything else in the base file is either the default or a functional need:
-`local_infile=ON` for `LOAD DATA LOCAL`, and `O_DIRECT`, which this host does not
-pick by itself even though it supports it.
+`local_infile=ON` for `LOAD DATA LOCAL`.
 
 ## What not to keep
 

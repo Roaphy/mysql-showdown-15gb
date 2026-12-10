@@ -1,0 +1,9 @@
+Thu Dec 10 10:06:04 PM UTC 2026
+
+workers 8, 40s per scenario, op timeout 60s
+
+overlay:
+# Official default: 1 (flush and sync the log on every commit).
+# Value 2 loses up to one second of commits if the host dies. Measure only.
+[mysqld]
+innodb_flush_log_at_trx_commit=2

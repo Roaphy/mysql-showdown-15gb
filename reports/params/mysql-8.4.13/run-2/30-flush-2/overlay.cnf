@@ -1,0 +1,4 @@
+# Official default: 1 (flush and sync the log on every commit).
+# Value 2 loses up to one second of commits if the host dies. Measure only.
+[mysqld]
+innodb_flush_log_at_trx_commit=2

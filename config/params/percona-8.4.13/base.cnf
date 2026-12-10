@@ -1,0 +1,20 @@
+# Base server configuration for the Percona Server for MySQL 8.4.13 sweep.
+# Same values as config/params/mysql-8.4.13/base.cnf, so the two sweeps can be
+# read side by side. Only the install paths differ.
+[mysqld]
+basedir=/usr/local/percona
+datadir=/var/lib/mysql
+socket=/var/lib/mysql/mysql.sock
+pid-file=/var/run/mysqld/mysqld.pid
+log-error=/var/log/mysql/error.log
+local_infile=ON
+max_connections=300
+skip_name_resolve=ON
+character-set-server=utf8mb4
+innodb_buffer_pool_size=2G
+innodb_buffer_pool_instances=2
+innodb_flush_log_at_trx_commit=1
+innodb_flush_method=O_DIRECT
+
+[client]
+socket=/var/lib/mysql/mysql.sock

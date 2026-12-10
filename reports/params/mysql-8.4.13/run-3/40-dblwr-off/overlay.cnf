@@ -1,0 +1,4 @@
+# Official default: ON. Off removes one write per page, but a torn page is then
+# unrecoverable. Measure only; do not ship without a replica or a backup plan.
+[mysqld]
+innodb_doublewrite=OFF

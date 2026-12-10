@@ -1,0 +1,14 @@
+mysql 8.4.13   database stressdb
+scenario logs   workers 8   duration 40s
+
+               operation  count  errors  ops/s         p50         p95         p99max
+     log_batch_insert_50      6       0    0.1     17.47ms     25.81ms     25.81ms27.89ms
+       log_recent_errors      3       3    0.0  60018.83ms  60018.83ms  60018.83ms60020.20ms
+  log_count_by_level_day      2       2    0.0  60000.59ms  60000.59ms  60000.59ms60019.65ms
+        log_trace_prefix      3       3    0.0  60002.89ms  60002.89ms  60002.89ms60003.38ms
+    log_retention_delete      3       0    0.0   6829.27ms   6829.27ms   6829.27ms11250.38ms
+
+total 17 operations in 71.3s = 0.2 ops/s, 8 errors
+  error x8: context deadline exceeded
+
+wrote reports/params/mysql-8.4.13/run-2/00-baseline/log.json

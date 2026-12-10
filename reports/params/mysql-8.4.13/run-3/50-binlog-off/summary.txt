@@ -1,0 +1,8 @@
+Thu Dec 10 10:11:42 PM UTC 2026
+
+workers 8, 40s per scenario, op timeout 60s
+
+overlay:
+# Official default: binary logging is ON.
+[mysqld]
+disable_log_bin

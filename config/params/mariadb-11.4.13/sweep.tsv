@@ -1,0 +1,10 @@
+config	change	official_default	doc
+00-baseline	no change, reference run	-	-
+10-pool-4g	innodb_buffer_pool_size=4G	134217728 (128M)	https://mariadb.com/docs/server/server-usage/storage-engines/innodb/innodb-system-variables
+20-redo-4g	innodb_log_file_size=4G	100663296 (96M)	https://mariadb.com/docs/server/server-usage/storage-engines/innodb/innodb-system-variables
+30-flush-2	innodb_flush_log_at_trx_commit=2	1	https://mariadb.com/docs/server/server-usage/storage-engines/innodb/innodb-system-variables
+40-dblwr-off	innodb_doublewrite=OFF	ON	https://mariadb.com/docs/server/server-usage/storage-engines/innodb/innodb-system-variables
+60-flush-fsync	innodb_flush_method=fsync	O_DIRECT (Unix, from 10.6)	https://mariadb.com/docs/server/server-usage/storage-engines/innodb/innodb-system-variables
+70-tmp-1g	tmp_table_size=1G, max_heap_table_size=1G	16777216, 16777216	https://mariadb.com/docs/server/server-management/variables-and-modes/server-system-variables
+80-ahash-on	innodb_adaptive_hash_index=ON	OFF	https://mariadb.com/docs/server/server-usage/storage-engines/innodb/innodb-system-variables
+# no 50-binlog-off row: MariaDB 11.4 has log_bin OFF by default, so there is nothing to turn off.

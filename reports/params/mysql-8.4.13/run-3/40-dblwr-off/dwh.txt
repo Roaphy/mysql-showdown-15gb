@@ -1,0 +1,14 @@
+mysql 8.4.13   database stressdb
+scenario dwh   workers 8   duration 40s
+
+              operation  count  errors  ops/s         p50         p95         p99max
+      dwh_bulk_load_200      0       0    0.0      0.00ms      0.00ms      0.00ms0.00ms
+   dwh_star_join_report      2       2    0.0  60019.86ms  60019.86ms  60019.86ms60019.87ms
+      dwh_rollup_report      1       1    0.0  60019.42ms  60019.42ms  60019.42ms60019.42ms
+     dwh_window_ranking      1       1    0.0  60019.58ms  60019.58ms  60019.58ms60019.58ms
+  dwh_aggregate_refresh      4       4    0.1  60019.00ms  60019.40ms  60019.40ms60019.66ms
+
+total 8 operations in 60.0s = 0.1 ops/s, 8 errors
+  error x8: context deadline exceeded
+
+wrote reports/params/mysql-8.4.13/run-3/40-dblwr-off/dwh.json

@@ -1,0 +1,3 @@
+# Official default: 104857600 (100M).
+[mysqld]
+innodb_redo_log_capacity=4G

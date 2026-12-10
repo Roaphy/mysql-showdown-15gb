@@ -1,0 +1,14 @@
+mysql 8.4.13   database stressdb
+scenario ticketing   workers 8   duration 40s
+
+                operation  count  errors  ops/s        p50        p95        p99max
+              ticket_open    111       0    2.4     7.22ms    39.38ms   144.19ms151.47ms
+  ticket_list_agent_queue    152       0    3.3    65.48ms  1897.64ms  6608.21ms6652.33ms
+           ticket_comment    134       0    2.9     7.06ms   123.19ms   196.18ms301.12ms
+             ticket_close     50       0    1.1    12.07ms   113.08ms   263.14ms286.29ms
+   ticket_fulltext_search     54       0    1.2  1743.71ms  2933.30ms  3150.57ms3207.68ms
+        ticket_sla_report     24       0    0.5  4593.72ms  7073.21ms  7410.79ms45827.36ms
+
+total 525 operations in 45.9s = 11.4 ops/s, 0 errors
+
+wrote reports/params/mysql-8.4.13/run-3/50-binlog-off/ticket.json

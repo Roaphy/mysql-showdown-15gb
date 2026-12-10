@@ -1,0 +1,3 @@
+# Official default: binary logging is ON.
+[mysqld]
+disable_log_bin

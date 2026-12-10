@@ -1,0 +1,3 @@
+version	pool	logbuf	flush_tx	flush_method	dblwr	log_bin	ahash	tmp_table
+8.4.13	2147483648	67108864	1	O_DIRECT	ON	1	0	16777216
+4294967296

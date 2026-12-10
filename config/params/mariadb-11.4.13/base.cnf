@@ -1,0 +1,20 @@
+# Base server configuration for the MariaDB 11.4.13 sweep.
+# Same values as config/params/mysql-8.4.13/base.cnf, so the sweeps can be read
+# side by side. Only the install paths differ.
+[mysqld]
+basedir=/usr/local/mariadb
+datadir=/var/lib/mariadb
+socket=/var/lib/mariadb/mysql.sock
+pid-file=/var/run/mariadb/mariadb.pid
+log-error=/var/log/mariadb/error.log
+local_infile=ON
+max_connections=300
+skip_name_resolve=ON
+character-set-server=utf8mb4
+innodb_buffer_pool_size=2G
+innodb_buffer_pool_instances=2
+innodb_flush_log_at_trx_commit=1
+innodb_flush_method=O_DIRECT
+
+[client]
+socket=/var/lib/mariadb/mysql.sock
