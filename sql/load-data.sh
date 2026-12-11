@@ -27,8 +27,15 @@ echo "==> engine $ENGINE, schema $SCHEMA, data $CSV_DIR, parallel $PARALLEL"
 $MYSQL < "$SCHEMA"
 
 echo "==> reference rows"
-$MYSQL stressdb <<'SQL'
-SET SESSION cte_max_recursion_depth = 2000;
+# MariaDB has no cte_max_recursion_depth; it calls the same limit
+# max_recursive_iterations, and its default is already high enough.
+if [ "$ENGINE" = "mariadb" ]; then
+    RECURSION="SET SESSION max_recursive_iterations = 2000;"
+else
+    RECURSION="SET SESSION cte_max_recursion_depth = 2000;"
+fi
+$MYSQL stressdb <<SQL
+$RECURSION
 INSERT IGNORE INTO t_agents (id, name, team, created_at)
 WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM seq WHERE n < 200)
 SELECT n, CONCAT('Agent ', n),
