@@ -14,7 +14,16 @@ Rules for this page:
   then measure on your own hardware.
 
 The defaults themselves are in [PARAMETERS.md](PARAMETERS.md). The engine
-numbers are in [RESULTS.md](RESULTS.md).
+numbers are in [RESULTS.md](RESULTS.md). The workload types are defined in
+[README.md](README.md) ("The five workload types tested").
+
+| Workload type | Section below |
+|---|---|
+| Standard & Financial OLTP (normalized + JSON callbacks) | Ticketing and other write-heavy OLTP; Payments, orders, JSON payloads |
+| Append-Only / Ingestion (time-partitioned + raw JSON) | Logs and ingest |
+| Read-Heavy / Search (FULLTEXT) | inside "Ticketing and other write-heavy OLTP" (FULLTEXT is an index, not a setting) |
+| OLAP / Batch Integration (wide tables, bulk load) | Data warehouse and reporting |
+| HTAP / Mixed (live OLTP writes + heavy OLAP/JSON scans) | Mixed production traffic |
 
 Marks: **bold** = the best value in that row. Bold on its own only means "best
 here".

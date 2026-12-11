@@ -13,6 +13,11 @@ where the build put it.
 
 Marks: **bold** = the best value in that row.
 
+The workload types are defined in [README.md](README.md) ("The five workload
+types tested"); the settings below are grouped by engine family, and
+[TUNING-BY-WORKLOAD.md](TUNING-BY-WORKLOAD.md) maps each setting to its
+workload type.
+
 ---
 
 ## MySQL 8.4 and Percona 8.4

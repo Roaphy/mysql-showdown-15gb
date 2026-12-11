@@ -22,6 +22,10 @@ Four mock systems in one database:
 | Logs | bulk append, partitioned time ranges, level counts, retention delete |
 | Data warehouse | star joins, ROLLUP, window functions, upsert of a daily summary |
 
+The five workload types these cover are listed in [README.md](README.md)
+("The five workload types tested"). `mixed`, `analytics` and `lock` combine the
+four systems above.
+
 Every scenario also reports p50, p95, p99 and max latency per operation, plus a
 count of errors. That is what a DBA needs: not one big number, but which
 operation saturates and what the slow tail looks like.
