@@ -116,9 +116,9 @@ What the runs showed:
 | Logs | `l_events` (range partitioned by day) | 40M lines | batch insert of 50, recent errors, count by level, trace prefix search, retention delete | append-heavy writes, partitions, time range scans |
 | Data warehouse | `f_sales`, `d_customer`, `d_product`, `d_date`, `f_sales_daily` | 20M facts, 1M customers, 200k products | star join report, ROLLUP, window ranking, aggregate refresh with upsert | large scans, joins, temp tables, `ON DUPLICATE KEY UPDATE` |
 
-Three more scenarios combine the four above: `mixed`, `analytics` and `lock`.
-See "The five workload types tested" above for how they map. In `lock`, a deadlock
-(error 1213) is the expected result, not a failure.
+Three more scenarios combine the four systems above: `mixed`, `analytics` and
+`lock`. See "The five workload types tested" above for how they map to workload
+types. In `lock`, a deadlock (error 1213) is the expected result, not a failure.
 
 ### Portable SQL for three engines
 
