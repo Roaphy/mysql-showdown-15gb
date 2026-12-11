@@ -23,15 +23,7 @@ a repeatable comparison.
 Same host, same `my.cnf` values, same 15 GB dataset, same `dbstress` binary,
 16 workers, 60 s per scenario, one fresh load and one reboot per engine.
 
-Engines tested: MySQL Community 8.4.13 (tarball), Percona Server 8.4.13-13 (el9 RPM),
-MariaDB Server 11.4.13 (tarball + `libxcrypt-compat`), all on Rocky 9. Scenarios:
-`ticket`, `payment`, `log`, `dwh`, `mixed`, `deadlock`, `analytics`.
-
-In every table of this project: **bold** = the best value in that row. Bold alone
-means "best here", so on a row where every engine fails the target, the bold
-value is only the least bad.
-
-| | MySQL Community | Percona Server | MariaDB Server |
+| | MySQL Community 8.4.13 | Percona Server 8.4.13-13 | MariaDB Server 11.4.13 |
 |---|---|---|---|
 | `ticket` (ops/s) | 20.9 | **24.9** | 8.4 |
 | `payment` (ops/s) | 0.6 | 0.7 | **1.0** |
@@ -40,7 +32,16 @@ value is only the least bad.
 | `mixed` (ops/s) | 0.3 | **0.5** | 0.3 |
 | `deadlock` deadlock loop (cycles/s) | 612.7 | 670.4 | **952.7** |
 | `analytics` report plus writes (ops/s) | 0.2 | **0.3** | **0.3** |
-| Client timeouts, whole run | 59 | 56 | 60 |
+
+In every table of this project: **bold** = the best value in that row. Bold alone
+means "best here", so on a row where every engine fails the target, the bold
+value is only the least bad.
+
+A timeout means the operation ran longer than the 120 s client limit. The server
+keeps working after the client gives up, so a timeout is a report that is too
+slow for a request path, not a crash.
+
+Full tables, per operation and per percentile: [RESULTS.md](RESULTS.md).
 
 ## 2. How to decide with these numbers
 
