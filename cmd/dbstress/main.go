@@ -19,8 +19,8 @@ import (
 
 	_ "github.com/go-sql-driver/mysql"
 
-	"github.com/Roaphy/db-stress-suite/internal/bench"
-	"github.com/Roaphy/db-stress-suite/internal/workload"
+	"github.com/Roaphy/mysql-showdown-15gb/internal/bench"
+	"github.com/Roaphy/mysql-showdown-15gb/internal/workload"
 )
 
 func main() {

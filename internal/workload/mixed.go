@@ -5,7 +5,7 @@ import (
 	"database/sql"
 	"time"
 
-	"github.com/Roaphy/db-stress-suite/internal/bench"
+	"github.com/Roaphy/mysql-showdown-15gb/internal/bench"
 )
 
 // mixed is the everyday production mix: writes, reads and one report.

@@ -10,7 +10,7 @@ import (
 	"math/rand"
 	"strings"
 
-	"github.com/Roaphy/db-stress-suite/internal/bench"
+	"github.com/Roaphy/mysql-showdown-15gb/internal/bench"
 	"github.com/go-sql-driver/mysql"
 )
 

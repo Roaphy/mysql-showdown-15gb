@@ -1,4 +1,4 @@
-module github.com/Roaphy/db-stress-suite
+module github.com/Roaphy/mysql-showdown-15gb
 
 go 1.22
 

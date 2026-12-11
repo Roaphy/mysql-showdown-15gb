@@ -5,7 +5,7 @@ import (
 	"database/sql"
 	"strings"
 
-	"github.com/Roaphy/db-stress-suite/internal/bench"
+	"github.com/Roaphy/mysql-showdown-15gb/internal/bench"
 )
 
 func dwh() bench.Workload {

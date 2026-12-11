@@ -1,4 +1,4 @@
-# db-stress-suite
+# mysql-showdown-15gb
 
 A load test that looks like real application traffic on a large dataset. It
 covers the four systems most teams run on one box: a **ticketing system**, a
