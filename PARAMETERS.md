@@ -198,13 +198,38 @@ settings on a 4 vCPU VM with one virtual disk.
 ## The same sweep on MariaDB 11.4.13
 
 MariaDB ran eight configs, three times, on its own fresh 15 GB load (17.79 GB on
-disk). Same 8 workers, 40 s, same `dbstress` binary. There is no
-`50-binlog-off` config here, so the set is 8 folders per run.
+disk). Same 8 workers, 40 s, same `dbstress` binary. The set has 8 folders per
+run, not 9; the reason for the missing `50-binlog-off` row is in the next
+paragraph.
 
-The base file for this engine holds two settings that are **not** the MariaDB
-defaults: `innodb_buffer_pool_size=2G` (default 128 MB) and `log_bin=OFF`
-(default ON). Everything else is the default, including
-`innodb_adaptive_hash_index=OFF`, which is the MariaDB default since 10.5.
+**The defaults were checked on the 11.4.13 binary itself**, with
+`mariadbd --no-defaults --verbose --help`, and against the MariaDB manual:
+
+| Variable | Default in MariaDB 11.4.13 | Value in our base file | Is our value the default? |
+|---|---|---:|---|
+| `innodb_buffer_pool_size` | 134217728 (128 MB) | 2 GB | no, above default |
+| `innodb_log_file_size` | 100663296 (96 MB) | not set | yes |
+| `innodb_flush_method` | O_DIRECT on Unix (this build prints O_DIRECT) | O_DIRECT | **yes, it is the default** |
+| `innodb_flush_log_at_trx_commit` | 1 | 1 | **yes, it is the default** |
+| `innodb_doublewrite` | ON | not set | yes |
+| `innodb_adaptive_hash_index` | OFF (since 10.5) | not set | yes |
+| `tmp_table_size` | 16777216 (16 MB) | not set | yes |
+| `max_heap_table_size` | 16777216 (16 MB) | not set | yes |
+| `log_bin` | OFF (the binary log is off until `--log-bin` sets it) | not set | **yes, it is the default** |
+| `max_connections` | 151 | 300 | no, but no run needs it |
+| `local_infile` | OFF | ON | no, needed for `LOAD DATA LOCAL` |
+
+So the base file holds **one** setting above the MariaDB default:
+`innodb_buffer_pool_size=2G`. The binary log needs no line, because MariaDB
+leaves it off by default; that is also why this sweep has no `50-binlog-off`
+config, while the MySQL and Percona sets do.
+
+Sources:
+
+- InnoDB variables: <https://mariadb.com/docs/server/server-usage/storage-engines/innodb/innodb-system-variables>
+- Server variables: <https://mariadb.com/docs/server/server-management/variables-and-modes/server-system-variables>
+- Binary log variables (`log_bin` default OFF): <https://mariadb.com/docs/server/ha-and-performance/standard-replication/replication-and-binary-log-system-variables>
+- MariaDB 11.4 against MySQL 8.0 defaults: <https://mariadb.com/docs/server/editions-and-compatibility/comparisons-with-other-databases/system-variable-differences-between-mariadb-and-mysql/system-variable-differences-between-mariadb-11-4-and-mysql-8-0>
 
 | Config | Change against the base file | ticket | spread | log | dwh |
 |---|---|---:|---:|---:|---:|
