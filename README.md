@@ -287,6 +287,11 @@ the operation mix decides the numbers:
 
 ## Reading the result
 
+- **ops/s** — operations per second. It is the number of operations the run
+  finished, divided by the time it took. One operation is one call of the
+  scenario: an insert, a lookup or a report. A scenario's ops/s is set by its
+  slowest operation, not by the fast ones, so a high number on a report scenario
+  means the report is fast enough, not that the server is idle.
 - **ops/s per operation** shows which part of the system saturates first.
 - **p99** is the latency your slowest users see. A p99 far above p50 means lock
   waits, scans or disk stalls.
