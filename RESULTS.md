@@ -17,6 +17,15 @@ Same schema, same data, same generator for every engine. Times are milliseconds,
 - **errors** — operations that failed, or that the client stopped with its own
   limit (120 s in these runs). The server keeps working after a client timeout.
 
+Marks used in every table here:
+
+- **Bold** — the best value in that row. It is not always a pass: a row can be
+  all bad, and then bold marks the least bad.
+- 🟢 — meets the target in that row.
+- 🔴 — fails the target in that row.
+- ⚪ — no test, so no result.
+- A plain number — ordinary data, no verdict.
+
 Example: `p50 10 ms, p95 200 ms` means a normal call takes 10 ms, but one call in
 20 takes 200 ms or more. A row with `p50 53,555 ms` is one report that takes
 about 54 seconds for half of its calls.
@@ -30,14 +39,14 @@ level the best engine reached here?
 
 | Metric | Target: best measured on this host | MySQL 8.4.13 | Percona 8.4.13-13 | MariaDB 11.4.13 | Status |
 |---|---|---:|---:|---:|---|
-| Throughput, ticket scenario, 16 workers | **at least 24.9 ops/s** | 20.9 | **24.9, pass** | 8.4 | Percona passes. MySQL is 16% short. MariaDB fails at a third of the target |
-| p95 of a point write, 16 workers | **at most 182 ms** | 204 | **182, pass** | 188 | only Percona passes |
-| p50 of a point write, 16 workers | **at most 10.4 ms** | 13.9 | **10.4, pass** | 13.7 | only Percona passes |
-| Error rate, whole run | **at most 0.10%** | 0.15% | 0.14% | **0.10%, pass** | only MariaDB passes |
-| Error rate, point operations | **0%** | 0 | 0 | 0 | pass on all three |
-| Throughput headroom, 16 to 32 workers | **at least 2.0x** | **1.2x, fails** | **1.3x, fails** | **0.8x, fails** | no engine reaches 2.0x on this host. MariaDB gets slower, the other two gain 20-30% for a doubled p95 |
-| Recovery after the load stops | **under 5 s** | **1.2 s to 93.1 s, unstable** | **5.7 s to 49.1 s, unstable** | **3.9 s and 4.5 s, pass** | only MariaDB gives a number you can plan with |
-| Durability of a commit | **must be 1** | 1 | 1 | 1 | pass on all three, and 1 is the default of each |
+| Throughput, ticket scenario, 16 workers | at least 24.9 ops/s | 20.9 | **24.9** | 8.4 | 🔴 only Percona reaches it. MySQL is 16% short, MariaDB is at a third |
+| p95 of a point write, 16 workers | at most 182 ms | 204 | **182** | 188 | 🔴 only Percona reaches it |
+| p50 of a point write, 16 workers | at most 10.4 ms | 13.9 | **10.4** | 13.7 | 🔴 only Percona reaches it |
+| Error rate, whole run | at most 0.10% | 0.15% | 0.14% | **0.10%** | 🔴 only MariaDB reaches it |
+| Error rate, point operations | 0% | **0** | **0** | **0** | 🟢 all three reach it |
+| Throughput headroom, 16 to 32 workers | at least 2.0x | 1.2x | **1.3x** | 0.8x | 🔴 none reaches 2.0x. MariaDB gets slower when it doubles |
+| Recovery after the load stops | under 5 s | 1.2-93.1 s | 5.7-49.1 s | **3.9 and 4.5 s** | 🔴 only MariaDB gives a stable number |
+| Durability of a commit | must be 1 | **1** | **1** | **1** | 🟢 all three reach it, and 1 is the default of each |
 
 How to read it:
 

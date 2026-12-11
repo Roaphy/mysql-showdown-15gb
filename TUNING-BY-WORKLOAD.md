@@ -16,6 +16,9 @@ Rules for this page:
 The defaults themselves are in [PARAMETERS.md](PARAMETERS.md). The engine
 numbers are in [RESULTS.md](RESULTS.md).
 
+Marks: **bold** = the best value in that row, 🟢 = meets the target, 🔴 = fails
+it, ⚪ = not tested. Bold on its own only means "best here".
+
 ---
 
 ## Start here: the four settings that matter on every project

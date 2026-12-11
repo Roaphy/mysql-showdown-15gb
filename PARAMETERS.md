@@ -8,6 +8,9 @@ The rule for this page: a parameter is only mentioned as an improvement when
 its tested value **differs from the official default**. A setting that already
 is the default cannot speed anything up, so it is listed as "no change needed".
 
+Marks: **bold** = the best value in that row, 🟢 = a proven gain above the noise
+floor, 🔴 = a loss or a change that fails, ⚪ = not tested.
+
 ## How the defaults were checked
 
 Two sources, both for the exact build on the test host (MySQL Community Server

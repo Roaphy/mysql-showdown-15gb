@@ -22,6 +22,10 @@ a repeatable comparison.
 Same host, same `my.cnf` values, same 15 GB dataset, same `dbstress` binary,
 16 workers, 60 s per scenario, one fresh load and one reboot per engine.
 
+In every table of this project: **bold** = the best value in that row, 🟢 = meets
+the target, 🔴 = fails it, ⚪ = not tested. Bold alone means "best here", so on a
+row where every engine fails the target, the bold value is only the least bad.
+
 | | MySQL Community | Percona Server | MariaDB Server |
 |---|---|---|---|
 | Version tested | **8.4.13** | **8.4.13-13** | **11.4.13** |
