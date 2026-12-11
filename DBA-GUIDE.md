@@ -303,8 +303,9 @@ gain. `PARAMETERS.md` has the full list.
 
 1. **Same config twice gives 20-30% different numbers on this host.** The folder
    `reports/params/mysql-8.4.13/base` is exactly that: a second run of the
-   baseline, 33% lower on ticketing. Treat anything under 30% as noise, or run
-   three times and take the median.
+   baseline, 33% lower on ticketing. This difference is what "noise" means on
+   these pages: no change to any setting. A change under 30% is not a result. Run
+   three times and take the middle number.
 2. **Errors of type `context deadline exceeded` are client timeouts**, not engine
    faults. The query was still running when the client gave up. Lower `-op-timeout`
    or raise it, but say which you used.
@@ -345,7 +346,7 @@ Three conclusions a DBA can act on:
 | `innodb_buffer_pool_size` above 128 MB | not separable at 40 s | keep it, 128 MB cannot hold 15 GB |
 | `innodb_flush_method=fsync` | ticket 36% and log 33% lower | keep `O_DIRECT` |
 | `innodb_doublewrite=OFF` | ticket 51% lower | keep it on, also unsafe off |
-| redo log 4 GB, temp tables 1 GB, binary log off, adaptive hash ON | inside the noise | do not ship them on this evidence |
+| redo log 4 GB, temp tables 1 GB, binary log off, adaptive hash ON | this test cannot tell | do not ship them on this evidence |
 
 Durability choices belong to the application owner, not to this test. Say the
 cost in the change ticket: `flush_log_at_trx_commit=2` can lose the last second
@@ -384,7 +385,7 @@ compared with MariaDB.
 | `Header page consists of zero bytes` | `mysqld` started during `--initialize` | stop all, wipe, initialize, then start |
 | Tests hang with old queries after you kill `dbstress` | the server keeps running the statements the client sent | `KILL` them, or restart `mysqld` |
 | `context deadline exceeded` in the report | one operation passed `-op-timeout` | expected on the big reports; raise or lower it on purpose |
-| A sweep shows a 30% swing | host noise | repeat three times, take the median |
+| A sweep shows a 30% swing | the host's own run-to-run difference | repeat three times, take the middle number |
 | Disk fills up | TSV plus tables plus redo | 30 GB free minimum |
 
 Never use `pkill -f <pattern>` when the pattern also appears in your own command

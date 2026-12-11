@@ -116,7 +116,7 @@ level per day, trace prefix search, retention delete.
 | Look at | Value | Reason |
 |---|---|---|
 | Daily partitions on the time column | yes | the retention delete took 31 s on the MySQL run; `DROP PARTITION` releases the same rows at once |
-| `innodb_redo_log_capacity` (MySQL, Percona) | leave at 100 MB unless you buffer big batches | 4 GB gave no gain above noise |
+| `innodb_redo_log_capacity` (MySQL, Percona) | leave at 100 MB unless you buffer big batches | 4 GB gave no gain larger than the run-to-run difference |
 | `innodb_log_file_size` (MariaDB) | the same idea, different name | do not copy the MySQL name into MariaDB |
 | `disable_log_bin` (MySQL, Percona) | only when there is no replica and no point-in-time recovery | it broke nothing in the test but it was not faster either |
 | `log_bin` (MariaDB) | nothing to set | the binary log is OFF by default in MariaDB 11.4, so there is no line to add and nothing to disable |
@@ -128,8 +128,8 @@ the request path.
 **One lead to test, from the MariaDB sweep.** Raising the temp-table limit
 (`tmp_table_size` and `max_heap_table_size` from 16 MB to 1 GB) moved the `log`
 scenario from 0.6 to 0.9 ops/s on MariaDB, +63% across three runs. That is the
-only row of the whole sweep that clears the +/-54% noise floor, and it is a
-**lead to test on your own hardware, not a setting to ship**: the log baseline
+only row of the whole sweep that moved more than the run-to-run difference of
++/-54%, and it is a **lead to test on your own hardware, not a setting to ship**: the log baseline
 itself spreads 36% between runs, the scenario ends every config with 8 client
 timeouts, and the same overlay did nothing on the `dwh` scenario (0.2 ops/s).
 If your ingest runs big `GROUP BY` or sort steps over in-memory temp tables, try

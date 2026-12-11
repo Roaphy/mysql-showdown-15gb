@@ -187,8 +187,8 @@ python3 scripts/param-compare.py mysql-8.4.13
 
 Each folder under `config/params/<engine>/` holds `base.cnf` plus one overlay
 per parameter value, and a `sweep.tsv` with the official default of every value.
-`PARAMETERS.md` has the defaults for 8.4.13, the measured effect and the
-repeated-run noise, which on this host is about 30%.
+`PARAMETERS.md` has the defaults for 8.4.13, the measured effect, and the
+difference between two runs of the same test, which is about 30% on this host.
 
 ---
 
