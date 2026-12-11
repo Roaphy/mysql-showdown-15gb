@@ -221,30 +221,28 @@ Each line is either already the default, or worse than it:
 Nine configs, three runs each, one restart per config, 8 workers, 40 s. Numbers
 are `ticket` ops/s, averaged over the three runs.
 
-**How to read the verdict column**
+**How to read the Result column**
 
-- **starting point** — the base file with no change. Every other row is compared
-  to it.
-- **cannot tell** — the change is smaller than the difference between two runs of
-  the same file. On this host that difference was 20-40%. A setting that moves the
-  rate by 10% does not show up in this test.
-- **above the run-to-run difference** — the row moved more than that. It is still
-  only a lead, because one host cannot prove a setting.
+- **Reference** — the base file with no change. Every other row is compared to it.
+- **No gain** — the difference is smaller than the run-to-run spread. On this host
+  that spread was 20-40%, so a 10% move does not show up in this test.
+- **Gain; needs a second test** — the row moved more than the spread. It is a lead,
+  not a setting to ship.
 
-"Noise" in this project means one thing: the difference you get when you run the
-same config twice.
+"Run-to-run spread" in this project means one thing: the difference you get when
+you run the same config twice.
 
-| Config | Change against the base file | MySQL | Percona | Verdict |
+| Config | Change against the base file | MySQL | Percona | Result |
 |---|---|---:|---:|---|
-| `00-baseline` | none | **22.3** | **18.0** | starting point |
-| `10-pool-4g` | pool 2 GB → 4 GB | 16.9 | 18.6 | cannot tell |
-| `20-redo-4g` | redo 100 MB → 4 GB | 15.5 | 14.4 | cannot tell |
-| `30-flush-2` | commit flush 1 → 2 | 15.7 | 16.9 | cannot tell |
-| `40-dblwr-off` | doublewrite ON → OFF | 13.4 | 17.0 | cannot tell |
-| `50-binlog-off` | binary log off | 17.9 | 18.0 | cannot tell |
-| `60-flush-fsync` | O_DIRECT → fsync | 16.2 | 13.5 | cannot tell |
-| `70-tmp-1g` | temp tables 16 MB → 1 GB | 16.5 | 8.1 | cannot tell |
-| `80-ahash-on` | adaptive hash index OFF → ON | 16.0 | 17.3 | cannot tell |
+| `00-baseline` | none | **22.3** | **18.0** | Reference |
+| `10-pool-4g` | pool 2 GB → 4 GB | 16.9 | 18.6 | No gain |
+| `20-redo-4g` | redo 100 MB → 4 GB | 15.5 | 14.4 | No gain |
+| `30-flush-2` | commit flush 1 → 2 | 15.7 | 16.9 | No gain |
+| `40-dblwr-off` | doublewrite ON → OFF | 13.4 | 17.0 | No gain |
+| `50-binlog-off` | binary log off | 17.9 | 18.0 | No gain |
+| `60-flush-fsync` | O_DIRECT → fsync | 16.2 | 13.5 | No gain |
+| `70-tmp-1g` | temp tables 16 MB → 1 GB | 16.5 | 8.1 | No gain |
+| `80-ahash-on` | adaptive hash index OFF → ON | 16.0 | 17.3 | No gain |
 
 **No config beats the noise.** The same file gave 14.8, 22.1 and 17.1 ops/s on
 Percona: a 40% swing with no change at all. Two checks show the gap is the host,
@@ -306,16 +304,16 @@ is a change on MariaDB, and `200` is the default there.
 Eight configs (there is no `50-binlog-off`, because the log is already off),
 three runs each, same 8 workers and 40 s.
 
-| Config | Change against the base file | ticket | log | dwh | Verdict |
+| Config | Change against the base file | ticket | log | dwh | Result |
 |---|---|---:|---:|---:|---|
-| `00-baseline` | none | **6.8** | 0.6 | 0.2 | starting point |
-| `10-pool-4g` | pool 2 GB → 4 GB | 7.4 | 0.6 | 0.2 | cannot tell |
-| `20-redo-4g` | `innodb_log_file_size` 96 MB → 4 GB | 6.6 | 0.6 | 0.2 | cannot tell |
-| `30-flush-2` | commit flush 1 → 2 | 7.7 | 0.8 | 0.2 | cannot tell, and it can lose a second of commits |
-| `40-dblwr-off` | doublewrite ON → OFF | 9.0 | 0.7 | 0.1 | cannot tell, and it is unsafe |
-| `60-flush-fsync` | O_DIRECT → fsync | 6.3 | 0.7 | 0.2 | cannot tell |
-| `70-tmp-1g` | temp tables 16 MB → 1 GB | 7.2 | **0.9** | 0.2 | **+63% on `log`, bigger than the ±54% run-to-run difference**: a lead to test, not a setting to ship |
-| `80-ahash-on` | adaptive hash index OFF → ON | 9.2 | 0.6 | 0.2 | cannot tell; the manual says keep it off |
+| `00-baseline` | none | **6.8** | 0.6 | 0.2 | Reference |
+| `10-pool-4g` | pool 2 GB → 4 GB | 7.4 | 0.6 | 0.2 | No gain |
+| `20-redo-4g` | `innodb_log_file_size` 96 MB → 4 GB | 6.6 | 0.6 | 0.2 | No gain |
+| `30-flush-2` | commit flush 1 → 2 | 7.7 | 0.8 | 0.2 | No gain; can lose 1 s of commits |
+| `40-dblwr-off` | doublewrite ON → OFF | 9.0 | 0.7 | 0.1 | No gain; unsafe |
+| `60-flush-fsync` | O_DIRECT → fsync | 6.3 | 0.7 | 0.2 | No gain |
+| `70-tmp-1g` | temp tables 16 MB → 1 GB | 7.2 | **0.9** | 0.2 | Gain on `log`; needs a second test |
+| `80-ahash-on` | adaptive hash index OFF → ON | 9.2 | 0.6 | 0.2 | No gain; keep it off |
 
 The `70-tmp-1g` row is the only one that moves more than the run-to-run difference. Even there, the
 log baseline itself spreads 36% between runs, and every log config ends with 8

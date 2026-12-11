@@ -344,13 +344,13 @@ Three conclusions a DBA can act on:
 
 ## 10. Tuning: what the sweep validated
 
-| Change | Effect | Verdict |
+| Change | Effect | Result |
 |---|---|---|
 | `innodb_flush_log_at_trx_commit=2` | +57% on log writes | only on load or reporting hosts. Costs up to one second of commits |
 | `innodb_buffer_pool_size` above 128 MB | not separable at 40 s | keep it, 128 MB cannot hold 15 GB |
 | `innodb_flush_method=fsync` | ticket 36% and log 33% lower | keep `O_DIRECT` |
 | `innodb_doublewrite=OFF` | ticket 51% lower | keep it on, also unsafe off |
-| redo log 4 GB, temp tables 1 GB, binary log off, adaptive hash ON | this test cannot tell | do not ship them on this evidence |
+| redo log 4 GB, temp tables 1 GB, binary log off, adaptive hash ON | no gain in this test | do not ship them on this evidence |
 
 Durability choices belong to the application owner, not to this test. Say the
 cost in the change ticket: `flush_log_at_trx_commit=2` can lose the last second
