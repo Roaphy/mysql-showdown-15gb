@@ -46,13 +46,13 @@ One "operation" is not the same amount of work in each row. Compare a row across
 the three engines. Do not compare one row with another row. The numbers are in
 the headline table at the top of this page.
 
-| Workload type | Scenario(s) in this repo | What to measure (pass/fail) | Key parameters to test & tune (MySQL) |
+| Workload type | Example systems for this workload (scenario in this repo) | What to measure (pass/fail) | Key parameters to test & tune (MySQL) |
 |---|---|---|---|
-| Standard & Financial OLTP (normalized + JSON callbacks) | `ticket`, `payment`, `deadlock` | P95 and P99 latency, TPS, lock wait time, deadlock rate | connection pool size, isolation level, buffer pool size, a stored generated column plus an index on the JSON path, commit durability (`innodb_flush_log_at_trx_commit`) |
-| Append-Only / Ingestion (time-partitioned + raw JSON) | `log` | sustained rows/s, redo log rate (MB/s), checkpoint stall duration | redo log size (`innodb_redo_log_capacity`), checkpoint intervals, partition granularity, compression |
-| Read-Heavy / Search (FULLTEXT) | part of `ticket` | P99 query time, buffer pool hit ratio, index memory footprint | buffer pool size, FULLTEXT token size (`innodb_ft_min_token_size`), ngram parser |
-| OLAP / Batch Integration (wide tables, bulk load) | `dwh` | total elapsed wall-clock time, temp/disk spill rate, sequential I/O throughput | parallelism (2-4 workers, not 16), sort/hash memory (`tmp_table_size`), summary tables refreshed by upsert |
-| HTAP / Mixed (live OLTP writes + heavy OLAP/JSON scans) | `mixed`, `analytics` | OLTP P99 degradation %, buffer pool eviction rate | resource limits (cgroups), read-replica routing, buffer pool size |
+| Standard & Financial OLTP (normalized + JSON callbacks) | ticketing, payments, orders, accounts (`ticket`, `payment`, `deadlock`) | P95 and P99 latency, TPS, lock wait time, deadlock rate | connection pool size, isolation level, buffer pool size, a stored generated column plus an index on the JSON path, commit durability (`innodb_flush_log_at_trx_commit`) |
+| Append-Only / Ingestion (time-partitioned + raw JSON) | logs, events, metrics, audit trails (`log`) | sustained rows/s, redo log rate (MB/s), checkpoint stall duration | redo log size (`innodb_redo_log_capacity`), checkpoint intervals, partition granularity, compression |
+| Read-Heavy / Search (FULLTEXT) | product search, knowledge base, ticket search (part of `ticket`) | P99 query time, buffer pool hit ratio, index memory footprint | buffer pool size, FULLTEXT token size (`innodb_ft_min_token_size`), ngram parser |
+| OLAP / Batch Integration (wide tables, bulk load) | data warehouse, reporting, analytics (`dwh`) | total elapsed wall-clock time, temp/disk spill rate, sequential I/O throughput | parallelism (2-4 workers, not 16), sort/hash memory (`tmp_table_size`), summary tables refreshed by upsert |
+| HTAP / Mixed (live OLTP writes + heavy OLAP/JSON scans) | production app with live reports (`mixed`, `analytics`) | OLTP P99 degradation %, buffer pool eviction rate | resource limits (cgroups), read-replica routing, buffer pool size |
 
 `deadlock` is not a capacity number: it is two single-row updates on the same two
 rows, so the engine only hands locks from one worker to the next. 613 to 953
