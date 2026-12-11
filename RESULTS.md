@@ -2,6 +2,39 @@
 
 Same schema, same data, same generator for every engine. Times are milliseconds, throughput is operations per second.
 
+## Decision gates
+
+The standard pass/fail table from a database stress-test report. Each row has a
+target, the result of this run, and a status. **Not tested** means this suite has
+no scenario for that row, so no value is invented.
+
+| Final decision metric | Target threshold | MySQL 8.4.13 | Percona 8.4.13-13 | MariaDB 11.4.13 | Status |
+|---|---|---:|---:|---:|---|
+| Max sustainable throughput, ticket scenario, 16 workers | your target | **20.9 ops/s** | **24.9 ops/s** | **8.4 ops/s** | depends on your target |
+| Tail latency p95, point operations at 16 workers | under 150 ms | `ticket_open` **204 ms** | **182 ms** | **188 ms** | **fails** |
+| Tail latency p50, point operations | under 150 ms | `ticket_open` **13.9 ms** | **10.4 ms** | **13.7 ms** | **pass** |
+| Error rate, whole run | under 0.1% | **0.15%** (59 of 38,400) | **0.14%** (60 of 42,079) | **0.10%** (60 of 58,066) | **fails, narrowly** |
+| Error rate, point operations only | under 0.1% | **0%** | **0%** | **0%** | **pass** |
+| Breaking point headroom (peak vs breaking load) | at least 2.0x | not tested | not tested | not tested | **not tested** |
+| Post-stress auto-recovery | under 60 s | not tested | not tested | not tested | **not tested** |
+
+How to read it:
+
+- Every error here is a **client timeout** at 120 s on a warehouse or log
+  report. The error rate says the reports are too slow for a request path; it is
+  not a data-loss number.
+- The p95 failure is a **worker-count** result, not an engine result. At 16
+  workers the point writes queue behind the long reports; the p50 in the same run
+  stays at 10-14 ms. If your request path has a 150 ms p95 gate, run the reports
+  somewhere else.
+- The whole-run totals (45.7, 51.7 and 71.7 ops/s) are higher than the ticket
+  numbers because the `lock` scenario alone does 600-1,100 tiny operations per
+  second. Use the ticket column for a capacity discussion.
+- The two **not tested** rows need a different experiment: a write-only run that
+  steps workers up (4, 8, 16, 32) until latency breaks, and a timer that starts
+  when the load stops and ends when p95 is back to idle. This suite does neither,
+  so neither is claimed.
+
 ## Versions tested
 
 Every number on this page is tied to the exact build below. Do not compare a
