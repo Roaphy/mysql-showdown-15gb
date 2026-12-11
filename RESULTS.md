@@ -2,6 +2,25 @@
 
 Same schema, same data, same generator for every engine. Times are milliseconds, throughput is operations per second.
 
+## How to read these numbers
+
+- **ops/s** — operations per second. It is the number of operations the run
+  finished, divided by the time it took. One operation is one call of the
+  scenario: an insert, a lookup or a report.
+- **p50** — the median. Half of the operations were faster than this value and
+  half were slower. It is the speed a typical user gets.
+- **p95** — 95 of every 100 operations were faster than this value. One call in
+  20 was slower. Use this number for a service level.
+- **p99** — 99 of every 100 operations were faster. It shows the slow outliers
+  that still happen often.
+- **max** — the single slowest operation in the whole run.
+- **errors** — operations that failed, or that the client stopped with its own
+  limit (120 s in these runs). The server keeps working after a client timeout.
+
+Example: `p50 10 ms, p95 200 ms` means a normal call takes 10 ms, but one call in
+20 takes 200 ms or more. A row with `p50 53,555 ms` is one report that takes
+about 54 seconds for half of its calls.
+
 ## Decision gates
 
 No MySQL, Percona or MariaDB manual publishes a throughput target, a p95 target

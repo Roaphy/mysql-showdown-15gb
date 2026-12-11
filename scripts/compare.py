@@ -14,6 +14,23 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 REPORTS = os.path.join(ROOT, "reports")
 SCENARIOS = ["ticket", "payment", "log", "dwh", "mixed", "lock", "analytics"]
 
+# Written into RESULTS.md so a regenerated page keeps the explanation.
+LEGEND = [
+    "## How to read these numbers",
+    "",
+    "- **ops/s** - operations per second: the operations the run finished, divided "
+    "by the time it took. One operation is one call of the scenario.",
+    "- **p50** - the median. Half of the operations were faster than this value and "
+    "half were slower. It is the speed a typical user gets.",
+    "- **p95** - 95 of every 100 operations were faster than this value. One call "
+    "in 20 was slower. Use this number for a service level.",
+    "- **p99** - 99 of every 100 operations were faster. It shows the slow outliers "
+    "that still happen often.",
+    "- **max** - the single slowest operation in the whole run.",
+    "- **errors** - operations that failed, or that the client stopped with its own "
+    "limit (120 s in these runs). The server keeps working after a client timeout.",
+]
+
 
 def load(engine):
     out = {}
@@ -42,6 +59,8 @@ def main():
     lines = ["# Stress test results", ""]
     lines.append("Same schema, same data, same generator for every engine. "
                  "Times are milliseconds, throughput is operations per second.")
+    lines.append("")
+    lines.extend(LEGEND)
     lines.append("")
 
     for scenario in SCENARIOS:
