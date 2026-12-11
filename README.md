@@ -140,82 +140,59 @@ lower by design.
 Per-operation detail is in [RESULTS.md](RESULTS.md). Settings by project type
 are in [TUNING-BY-WORKLOAD.md](TUNING-BY-WORKLOAD.md).
 
-## 5. Reproduce a run
+## 5. Check it on your own host
 
-On a test host only. Everything lives in the `stressdb` database.
-
-### 1. Build both binaries
-
-```bash
-go build -o dbstress ./cmd/dbstress     # the load generator
-go build -o dbseed   ./cmd/dbseed       # the dataset generator
-```
-
-### 2. Generate the dataset (TSV, about 10 GB)
+You will get a number you can defend only on your own hardware and your own data
+shape. The short path:
 
 ```bash
-./dbseed -dir /var/tmp/csv \
-         -tickets 3000000 -events 12000000 -payments 5000000 \
+go build -o dbstress ./cmd/dbstress
+go build -o dbseed   ./cmd/dbseed
+./dbseed -dir /var/tmp/csv -tickets 3000000 -events 12000000 -payments 5000000 \
          -ledger 12000000 -logs 40000000 -facts 20000000 \
          -customers 1000000 -products 200000
-```
-
-`dbseed` writes plain TSV. It takes about 3 minutes, which is much faster than
-generating the rows inside the database.
-
-### 3. Create the schema, load, then build the indexes
-
-```bash
-# MySQL or Percona
-ENGINE=mysql   CSV_DIR=/var/tmp/csv PARALLEL=4 ./sql/load-data.sh
-
-# MariaDB
-ENGINE=mariadb CSV_DIR=/var/tmp/csv PARALLEL=4 ./sql/load-data.sh
-```
-
-`sql/load-data.sh` does four things, in this order, on purpose:
-
-1. Creates the tables **without secondary indexes**.
-2. Loads reference rows (agents, calendar, channels).
-3. Loads the big tables with **4 parallel `LOAD DATA LOCAL INFILE` sessions**,
-   with `foreign_key_checks=0`, `unique_checks=0` and `sql_log_bin=0`.
-4. Adds keys, foreign keys, CHECK constraints and the FULLTEXT index
-   **afterwards**. Building an index once over a finished table is far cheaper
-   than maintaining it for every inserted row.
-
-`sql/01-indexes.sql` starts with `SET foreign_key_checks = 0`, so InnoDB builds
-each foreign key in place. Without it, the `ALTER` copies the whole table: at
-12 million ledger rows that turns a minute into half an hour.
-
-### 4. Run the battery
-
-```bash
+ENGINE=mysql CSV_DIR=/var/tmp/csv PARALLEL=4 ./sql/load-data.sh
 export DSN='stress:Stress2026@tcp(127.0.0.1:3306)/stressdb?parseTime=true&loc=UTC'
 ./scripts/engine-test.sh mysql-8.4.13 16 60
+python3 scripts/compare.py
 ```
 
-This runs all seven scenarios at 16 workers for 60 seconds each and writes
-`reports/mysql-8.4.13/` — one JSON and one text file per scenario, plus
-`system.txt` with the server version, cores, memory and table sizes.
+Then read two things first: the errors, and the slowest `p50`. A high ops/s
+number with timeouts on a report means the report is failing, not that the
+server is fast.
 
-### 5. Compare the engines
+Full runbook, time budget and the traps that cost time: [DBA-GUIDE.md](DBA-GUIDE.md).
 
-```bash
-python3 scripts/compare.py               # writes RESULTS.md
+### Flags
+
+| Flag | Default | Meaning |
+|---|---|---|
+| `-dsn` | `root@tcp(127.0.0.1:3306)/stressdb?parseTime=true&loc=UTC` | connection string |
+| `-scenario` | `mixed` | `ticket`, `payment`, `log`, `dwh`, `mixed`, `deadlock`, `analytics`, or `list` |
+| `-workers` | `16` | concurrent workers |
+| `-duration` | `60s` | run time |
+| `-think` | `0` | maximum pause between operations of one worker |
+| `-out` | empty | write the result as JSON |
+| `-max-p99` | `0` | exit 1 when any p99 is above this |
+| `-op-timeout` | `2m` | give up on one operation after this long |
+
+### Output
+
+```
+mysql 8.4.13   database stressdb
+scenario ticketing   workers 16   duration 1m0s
+
+              operation  count  errors  ops/s        p50        p95         p99
+            ticket_open    128       0    1.5      3.9ms     18.3ms     43.1ms
+...
+
+total 641 operations in 85.9s = 7.5 ops/s, 0 errors
 ```
 
-### 6. Test one server parameter at a time
+Every scenario writes the same fields, so `scripts/compare.py` can put the
+engines side by side in `RESULTS.md`.
 
-```bash
-# as root on the database host; restarts mysqld once per config
-ENGINE_DIR=config/params/mysql-8.4.13 WORKERS=8 SECS=40 ./scripts/param-sweep.sh
-python3 scripts/param-compare.py mysql-8.4.13
-```
-
-Each folder under `config/params/<engine>/` holds `base.cnf` plus one overlay
-per parameter value, and a `sweep.tsv` with the official default of every value.
-`PARAMETERS.md` has the defaults for 8.4.13, the measured effect, and the
-difference between two runs of the same test, which is about 30% on this host.
+Worker-count guidance is in [TUNING-BY-WORKLOAD.md](TUNING-BY-WORKLOAD.md).
 
 ## 6. Fair comparison rules
 
