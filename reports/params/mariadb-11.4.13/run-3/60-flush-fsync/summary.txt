@@ -1,0 +1,9 @@
+Fri Dec 11 04:43:44 AM UTC 2026
+
+workers 8, 40s per scenario, op timeout 60s
+
+overlay:
+# Official default on Linux: O_DIRECT when supported, else fsync.
+# This run forces fsync, to test whether the O_DIRECT in the base file helps.
+[mysqld]
+innodb_flush_method=fsync

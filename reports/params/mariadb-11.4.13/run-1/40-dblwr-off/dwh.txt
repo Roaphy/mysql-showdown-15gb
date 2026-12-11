@@ -1,0 +1,14 @@
+mysql 11.4.13-MariaDB   database stressdb
+scenario dwh   workers 8   duration 40s
+
+              operation  count  errors  ops/s         p50         p95         p99max
+      dwh_bulk_load_200      0       0    0.0      0.00ms      0.00ms      0.00ms0.00ms
+   dwh_star_join_report      4       4    0.1  60002.85ms  60003.15ms  60003.15ms60003.59ms
+      dwh_rollup_report      1       1    0.0  60002.17ms  60002.17ms  60002.17ms60002.17ms
+     dwh_window_ranking      1       1    0.0  60003.02ms  60003.02ms  60003.02ms60003.02ms
+  dwh_aggregate_refresh      2       0    0.0  48408.84ms  48408.84ms  48408.84ms55862.17ms
+
+total 8 operations in 60.0s = 0.1 ops/s, 6 errors
+  error x6: context deadline exceeded
+
+wrote reports/params/mariadb-11.4.13/run-1/40-dblwr-off/dwh.json

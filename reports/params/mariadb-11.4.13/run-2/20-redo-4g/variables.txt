@@ -1,0 +1,17 @@
+mysql: Deprecated program name. It will be removed in a future release, use '/usr/local/mariadb/bin/mariadb' instead
+mysql: Warning: Charset id '33' csname 'utf8' trying to replace existing csname 'utf8mb3'
+mysql: Warning: Charset id '83' csname 'utf8' trying to replace existing csname 'utf8mb3'
+version	pool	logbuf	flush_tx	flush_method	dblwr	log_bin	ahash	tmp_table
+11.4.13-MariaDB	2147483648	16777216	1	O_DIRECT	ON	0	0	16777216
+mysql: Deprecated program name. It will be removed in a future release, use '/usr/local/mariadb/bin/mariadb' instead
+mysql: Warning: Charset id '33' csname 'utf8' trying to replace existing csname 'utf8mb3'
+mysql: Warning: Charset id '83' csname 'utf8' trying to replace existing csname 'utf8mb3'
+--------------
+SELECT @@innodb_redo_log_capacity
+--------------
+
+ERROR 1193 (HY000) at line 1: Unknown system variable 'innodb_redo_log_capacity'
+mysql: Deprecated program name. It will be removed in a future release, use '/usr/local/mariadb/bin/mariadb' instead
+mysql: Warning: Charset id '33' csname 'utf8' trying to replace existing csname 'utf8mb3'
+mysql: Warning: Charset id '83' csname 'utf8' trying to replace existing csname 'utf8mb3'
+4294967296

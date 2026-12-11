@@ -1,0 +1,14 @@
+mysql 11.4.13-MariaDB   database stressdb
+scenario ticketing   workers 8   duration 40s
+
+                operation  count  errors  ops/s        p50         p95         p99max
+              ticket_open     38       0    0.9    10.58ms     87.02ms     91.00ms91.96ms
+  ticket_list_agent_queue     69       0    1.6    40.20ms   5246.05ms   5286.25ms5288.26ms
+           ticket_comment     53       0    1.2     7.19ms     81.96ms    103.28ms122.14ms
+             ticket_close     23       0    0.5     9.23ms     24.34ms     35.42ms100.08ms
+   ticket_fulltext_search     25       0    0.6  7310.19ms  19590.82ms  19626.83ms19661.75ms
+        ticket_sla_report     16       0    0.4  2469.83ms   3274.38ms   3274.38ms8917.81ms
+
+total 224 operations in 42.6s = 5.3 ops/s, 0 errors
+
+wrote reports/params/mariadb-11.4.13/run-1/60-flush-fsync/ticket.json

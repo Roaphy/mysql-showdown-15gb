@@ -1,0 +1,15 @@
+mysql 11.4.13-MariaDB   database stressdb
+scenario logs   workers 8   duration 40s
+
+               operation  count  errors  ops/s         p50         p95         p99max
+     log_batch_insert_50     29       0    0.3     16.29ms    131.60ms    140.90ms142.14ms
+       log_recent_errors     11       0    0.1      6.85ms     37.68ms     37.68ms141.77ms
+  log_count_by_level_day      4       4    0.0  60001.28ms  60009.52ms  60009.52ms60026.38ms
+        log_trace_prefix      3       0    0.0      3.42ms      3.42ms      3.42ms8.48ms
+    log_retention_delete      6       3    0.1  43769.58ms  50001.13ms  50001.13ms60001.22ms
+
+total 53 operations in 86.3s = 0.6 ops/s, 7 errors
+  error x5: context deadline exceeded
+  error x2: Error 1205 (HY000): Lock wait timeout exceeded; try restarting transaction
+
+wrote reports/params/mariadb-11.4.13/run-2/60-flush-fsync/log.json

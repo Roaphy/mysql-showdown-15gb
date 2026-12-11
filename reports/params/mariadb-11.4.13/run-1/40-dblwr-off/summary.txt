@@ -1,0 +1,9 @@
+Fri Dec 11 03:40:54 AM UTC 2026
+
+workers 8, 40s per scenario, op timeout 60s
+
+overlay:
+# Official default: ON. Off removes one write per page, but a torn page is then
+# unrecoverable. Measure only; do not ship without a replica or a backup plan.
+[mysqld]
+innodb_doublewrite=OFF

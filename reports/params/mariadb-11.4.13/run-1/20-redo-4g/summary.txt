@@ -1,0 +1,10 @@
+Fri Dec 11 03:34:09 AM UTC 2026
+
+workers 8, 40s per scenario, op timeout 60s
+
+overlay:
+# Official default: 100663296 (96M), set with innodb_log_file_size.
+# MariaDB 11.4 has no innodb_redo_log_capacity, so the same 4G target is set
+# with the variable MariaDB does have.
+[mysqld]
+innodb_log_file_size=4G

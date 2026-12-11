@@ -1,0 +1,64 @@
+{
+  "scenario": "logs",
+  "workers": 8,
+  "duration_seconds": 86.297219668,
+  "total_ops": 53,
+  "total_errors": 7,
+  "ops_per_second": 0.6141565186445168,
+  "ops": [
+    {
+      "name": "log_batch_insert_50",
+      "count": 29,
+      "errors": 0,
+      "ops_per_second": 0.3360479064281318,
+      "p50_ms": 16.29,
+      "p95_ms": 131.6,
+      "p99_ms": 140.9,
+      "max_ms": 142.14
+    },
+    {
+      "name": "log_recent_errors",
+      "count": 11,
+      "errors": 0,
+      "ops_per_second": 0.1274664472658431,
+      "p50_ms": 6.85,
+      "p95_ms": 37.68,
+      "p99_ms": 37.68,
+      "max_ms": 141.77
+    },
+    {
+      "name": "log_count_by_level_day",
+      "count": 4,
+      "errors": 4,
+      "ops_per_second": 0.046351435369397495,
+      "p50_ms": 60001.28,
+      "p95_ms": 60009.52,
+      "p99_ms": 60009.52,
+      "max_ms": 60026.38
+    },
+    {
+      "name": "log_trace_prefix",
+      "count": 3,
+      "errors": 0,
+      "ops_per_second": 0.03476357652704812,
+      "p50_ms": 3.42,
+      "p95_ms": 3.42,
+      "p99_ms": 3.42,
+      "max_ms": 8.48
+    },
+    {
+      "name": "log_retention_delete",
+      "count": 6,
+      "errors": 3,
+      "ops_per_second": 0.06952715305409624,
+      "p50_ms": 43769.58,
+      "p95_ms": 50001.13,
+      "p99_ms": 50001.13,
+      "max_ms": 60001.22
+    }
+  ],
+  "error_samples": {
+    "Error 1205 (HY000): Lock wait timeout exceeded; try restarting transaction": 2,
+    "context deadline exceeded": 5
+  }
+}

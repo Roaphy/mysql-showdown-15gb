@@ -1,0 +1,14 @@
+mysql 11.4.13-MariaDB   database stressdb
+scenario logs   workers 8   duration 40s
+
+               operation  count  errors  ops/s         p50         p95         p99max
+     log_batch_insert_50     36       0    0.5      8.68ms     33.23ms     64.71ms121.24ms
+       log_recent_errors     15       0    0.2     10.25ms     77.70ms     77.70ms129.30ms
+  log_count_by_level_day      7       7    0.1  60000.98ms  60008.25ms  60008.25ms60019.05ms
+        log_trace_prefix      9       0    0.1      2.08ms    116.90ms    116.90ms127.54ms
+    log_retention_delete      4       0    0.1  10680.16ms  15638.94ms  15638.94ms29233.54ms
+
+total 71 operations in 75.8s = 0.9 ops/s, 7 errors
+  error x7: context deadline exceeded
+
+wrote reports/params/mariadb-11.4.13/run-2/70-tmp-1g/log.json

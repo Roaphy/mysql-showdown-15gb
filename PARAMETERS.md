@@ -195,6 +195,45 @@ Read both sweep folders the same way: they are useful for the **defaults** (a
 value that is already the default cannot be a win), and useless for ranking
 settings on a 4 vCPU VM with one virtual disk.
 
+## The same sweep on MariaDB 11.4.13
+
+MariaDB ran eight configs, three times, on its own fresh 15 GB load (17.79 GB on
+disk). Same 8 workers, 40 s, same `dbstress` binary. There is no
+`50-binlog-off` config here, so the set is 8 folders per run.
+
+The base file for this engine holds two settings that are **not** the MariaDB
+defaults: `innodb_buffer_pool_size=2G` (default 128 MB) and `log_bin=OFF`
+(default ON). Everything else is the default, including
+`innodb_adaptive_hash_index=OFF`, which is the MariaDB default since 10.5.
+
+| Config | Change against the base file | ticket | spread | log | dwh |
+|---|---|---:|---:|---:|---:|
+| `00-baseline` | none | **6.8** | 54% | 0.6 | 0.2 |
+| `10-pool-4g` | pool 2 GB -> 4 GB | 7.4 | 33% | 0.6 | 0.2 |
+| `20-redo-4g` | `innodb_log_file_size` 96 MB -> 4 GB | 6.6 | 22% | 0.6 | 0.2 |
+| `30-flush-2` | commit flush 1 -> 2 | 7.7 | 16% | 0.8 | 0.2 |
+| `40-dblwr-off` | doublewrite ON -> OFF | 9.0 | 47% | 0.7 | 0.1 |
+| `60-flush-fsync` | O_DIRECT -> fsync | 6.3 | 34% | 0.7 | 0.2 |
+| `70-tmp-1g` | temp tables 16 MB -> 1 GB | 7.2 | 56% | 0.9 | 0.2 |
+| `80-ahash-on` | adaptive hash index OFF -> ON | 9.2 | 24% | 0.6 | 0.2 |
+
+**Verdict: one flag, and it is not a tuning result.**
+`scripts/param-compare.py mariadb-11.4.13` puts the noise floor at **+/-54%**,
+and only `70-tmp-1g` on `log` moves further: 0.9 ops/s against a 0.6 baseline,
++63%. That row has a 12% spread, but the log baseline itself spreads 36% and
+ends every config with 8 timeouts and a 60 s p50, so treat the flag as a lead to
+test on real hardware, not as a setting to ship.
+
+Three rows look good and are inside the noise, so they prove nothing:
+`40-dblwr-off` +34% on ticket (and it is unsafe), `80-ahash-on` +36% on ticket
+(the MariaDB manual recommends keeping it OFF), `30-flush-2` +14% (and it can
+lose a second of commits).
+
+What the three runs do show is that MariaDB's baseline is the steadiest of the
+three engines on `ticket`: spreads of 22%, 16%, 34%, 24% on four of the eight
+configs, against 40-95% on Percona. The absolute ticket rate is lower (6.8 ops/s
+at 8 workers), so do not read that as a win.
+
 ## What to keep
 
 Only two settings are worth carrying into a production file for 8.4, and both
