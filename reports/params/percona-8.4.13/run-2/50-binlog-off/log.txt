@@ -1,0 +1,14 @@
+mysql 8.4.13-13   database stressdb
+scenario logs   workers 8   duration 40s
+
+               operation  count  errors  ops/s         p50         p95         p99max
+     log_batch_insert_50     23       0    0.2     13.06ms     29.52ms     43.29ms76.22ms
+       log_recent_errors      8       0    0.1     11.62ms    171.27ms    171.27ms172.24ms
+  log_count_by_level_day      6       6    0.1  60000.87ms  60004.42ms  60004.42ms60007.95ms
+        log_trace_prefix      6       0    0.1      2.00ms      2.19ms      2.19ms4.67ms
+    log_retention_delete      6       0    0.1  23816.87ms  40125.16ms  40125.16ms48631.07ms
+
+total 49 operations in 92.5s = 0.5 ops/s, 6 errors
+  error x6: context deadline exceeded
+
+wrote reports/params/percona-8.4.13/run-2/50-binlog-off/log.json

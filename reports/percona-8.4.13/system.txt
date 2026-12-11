@@ -1,0 +1,25 @@
+Thu Dec 10 11:51:42 PM UTC 2026
+
+8.4.13-13
+
+cores 4
+Mem:            7680        3090        4123          13         725        4590
+
+TABLE_NAME	TABLE_ROWS	data_mb	index_mb
+l_events	39577209	6470	4495
+p_payments	4749413	2180	850
+f_sales	19913600	1392	1158
+t_ticket_events	11933850	1119	352
+t_tickets	2967300	643	266
+p_ledger	11962458	613	285
+d_customer	997060	48	13
+d_product	199371	14	5
+d_date	1096	0	0
+d_channel	8	0	0
+f_sales_daily	0	0	0
+p_refunds	0	0	0
+t_agents	200	0	0
+total_gb
+19.44
+
+21G	/var/lib/mysql

@@ -1,0 +1,3 @@
+# Official default in 8.4: OFF (it was ON in 8.0). Test both directions.
+[mysqld]
+innodb_adaptive_hash_index=ON

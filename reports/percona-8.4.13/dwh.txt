@@ -1,0 +1,15 @@
+mysql 8.4.13-13   database stressdb
+scenario dwh   workers 16   duration 1m0s
+
+              operation  count  errors  ops/s          p50          p95          p99max
+      dwh_bulk_load_200      2       1    0.0    1979.25ms    1979.25ms    1979.25ms52146.14ms
+   dwh_star_join_report      3       3    0.0  120032.64ms  120032.64ms  120032.64ms120035.88ms
+      dwh_rollup_report      5       5    0.0  120032.63ms  120033.17ms  120033.17ms120050.06ms
+     dwh_window_ranking      5       5    0.0  120034.64ms  120036.48ms  120036.48ms120036.59ms
+  dwh_aggregate_refresh      4       0    0.0   69033.87ms   82613.38ms   82613.38ms83276.10ms
+
+total 19 operations in 172.2s = 0.1 ops/s, 14 errors
+  error x1: Error 1205 (HY000): Lock wait timeout exceeded; try restarting transaction
+  error x13: context deadline exceeded
+
+wrote reports/percona-8.4.13/dwh.json

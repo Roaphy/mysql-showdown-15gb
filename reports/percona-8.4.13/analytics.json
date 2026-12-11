@@ -1,0 +1,183 @@
+{
+  "scenario": "analytics",
+  "workers": 16,
+  "duration_seconds": 135.032242445,
+  "total_ops": 40,
+  "total_errors": 14,
+  "ops_per_second": 0.2962255478819616,
+  "ops": [
+    {
+      "name": "dwh_bulk_load_200",
+      "count": 10,
+      "errors": 0,
+      "ops_per_second": 0.0740563869704904,
+      "p50_ms": 2989.46,
+      "p95_ms": 7451.8,
+      "p99_ms": 7451.8,
+      "max_ms": 7651.04
+    },
+    {
+      "name": "dwh_star_join_report",
+      "count": 7,
+      "errors": 7,
+      "ops_per_second": 0.051839470879343284,
+      "p50_ms": 120003.25,
+      "p95_ms": 120031.94,
+      "p99_ms": 120031.94,
+      "max_ms": 120033.01
+    },
+    {
+      "name": "dwh_rollup_report",
+      "count": 2,
+      "errors": 2,
+      "ops_per_second": 0.014811277394098082,
+      "p50_ms": 120031.44,
+      "p95_ms": 120031.44,
+      "p99_ms": 120031.44,
+      "max_ms": 120031.5
+    },
+    {
+      "name": "dwh_window_ranking",
+      "count": 2,
+      "errors": 2,
+      "ops_per_second": 0.014811277394098082,
+      "p50_ms": 120000.51,
+      "p95_ms": 120000.51,
+      "p99_ms": 120000.51,
+      "max_ms": 120031.18
+    },
+    {
+      "name": "dwh_aggregate_refresh",
+      "count": 4,
+      "errors": 0,
+      "ops_per_second": 0.029622554788196163,
+      "p50_ms": 196.39,
+      "p95_ms": 216.8,
+      "p99_ms": 216.8,
+      "max_ms": 76160.3
+    },
+    {
+      "name": "log_batch_insert_50",
+      "count": 0,
+      "errors": 0,
+      "ops_per_second": 0,
+      "p50_ms": 0,
+      "p95_ms": 0,
+      "p99_ms": 0,
+      "max_ms": 0
+    },
+    {
+      "name": "log_recent_errors",
+      "count": 0,
+      "errors": 0,
+      "ops_per_second": 0,
+      "p50_ms": 0,
+      "p95_ms": 0,
+      "p99_ms": 0,
+      "max_ms": 0
+    },
+    {
+      "name": "log_count_by_level_day",
+      "count": 2,
+      "errors": 2,
+      "ops_per_second": 0.014811277394098082,
+      "p50_ms": 120000.16,
+      "p95_ms": 120000.16,
+      "p99_ms": 120000.16,
+      "max_ms": 120032.26
+    },
+    {
+      "name": "log_trace_prefix",
+      "count": 1,
+      "errors": 0,
+      "ops_per_second": 0.007405638697049041,
+      "p50_ms": 73.28,
+      "p95_ms": 73.28,
+      "p99_ms": 73.28,
+      "max_ms": 73.28
+    },
+    {
+      "name": "log_retention_delete",
+      "count": 2,
+      "errors": 0,
+      "ops_per_second": 0.014811277394098082,
+      "p50_ms": 47245.57,
+      "p95_ms": 47245.57,
+      "p99_ms": 47245.57,
+      "max_ms": 89742.74
+    },
+    {
+      "name": "payment_create_with_json",
+      "count": 3,
+      "errors": 0,
+      "ops_per_second": 0.02221691609114712,
+      "p50_ms": 40.77,
+      "p95_ms": 40.77,
+      "p99_ms": 40.77,
+      "max_ms": 318.86
+    },
+    {
+      "name": "payment_json_lookup_indexed",
+      "count": 4,
+      "errors": 0,
+      "ops_per_second": 0.029622554788196163,
+      "p50_ms": 64.98,
+      "p95_ms": 267.96,
+      "p99_ms": 267.96,
+      "max_ms": 1550.77
+    },
+    {
+      "name": "payment_json_path_scan",
+      "count": 0,
+      "errors": 0,
+      "ops_per_second": 0,
+      "p50_ms": 0,
+      "p95_ms": 0,
+      "p99_ms": 0,
+      "max_ms": 0
+    },
+    {
+      "name": "payment_idempotent_replay",
+      "count": 0,
+      "errors": 0,
+      "ops_per_second": 0,
+      "p50_ms": 0,
+      "p95_ms": 0,
+      "p99_ms": 0,
+      "max_ms": 0
+    },
+    {
+      "name": "payment_refund_tx",
+      "count": 2,
+      "errors": 0,
+      "ops_per_second": 0.014811277394098082,
+      "p50_ms": 14.76,
+      "p95_ms": 14.76,
+      "p99_ms": 14.76,
+      "max_ms": 110.75
+    },
+    {
+      "name": "payment_settlement_report",
+      "count": 1,
+      "errors": 1,
+      "ops_per_second": 0.007405638697049041,
+      "p50_ms": 120034.18,
+      "p95_ms": 120034.18,
+      "p99_ms": 120034.18,
+      "max_ms": 120034.18
+    },
+    {
+      "name": "payment_json_table_splits",
+      "count": 0,
+      "errors": 0,
+      "ops_per_second": 0,
+      "p50_ms": 0,
+      "p95_ms": 0,
+      "p99_ms": 0,
+      "max_ms": 0
+    }
+  ],
+  "error_samples": {
+    "context deadline exceeded": 14
+  }
+}

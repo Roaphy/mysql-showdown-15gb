@@ -1,0 +1,14 @@
+mysql 8.4.13-13   database stressdb
+scenario ticketing   workers 8   duration 40s
+
+                operation  count  errors  ops/s        p50        p95        p99max
+              ticket_open    175       0    4.2     6.33ms   100.91ms   128.45ms135.69ms
+  ticket_list_agent_queue    266       0    6.4    43.19ms   735.80ms  3334.95ms3416.41ms
+           ticket_comment    182       0    4.4     8.22ms   101.49ms   133.89ms156.73ms
+             ticket_close    100       0    2.4    12.23ms    71.42ms   114.40ms189.88ms
+   ticket_fulltext_search     82       0    2.0  1200.66ms  1616.79ms  1855.51ms2067.43ms
+        ticket_sla_report     41       0    1.0  3238.86ms  4041.83ms  4135.94ms38465.72ms
+
+total 846 operations in 41.8s = 20.2 ops/s, 0 errors
+
+wrote reports/params/percona-8.4.13/run-2/40-dblwr-off/ticket.json

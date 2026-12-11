@@ -1,0 +1,12 @@
+Fri Dec 11 12:38:18 AM UTC 2026
+
+workers 8, 40s per scenario, op timeout 60s
+
+overlay:
+# Official defaults: tmp_table_size 16777216, max_heap_table_size 16777216,
+# temptable_max_ram 1073741824. Larger in-memory temp tables help the reports
+# that sort and group over millions of rows.
+[mysqld]
+tmp_table_size=1G
+max_heap_table_size=1G
+temptable_max_ram=2G

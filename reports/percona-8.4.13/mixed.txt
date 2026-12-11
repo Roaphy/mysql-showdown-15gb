@@ -1,0 +1,32 @@
+mysql 8.4.13-13   database stressdb
+scenario mixed   workers 16   duration 1m0s
+
+                    operation  count  errors  ops/s          p50          p95          p99max
+                  ticket_open      8       0    0.1      33.11ms     225.51ms     225.51ms238.67ms
+      ticket_list_agent_queue     11       0    0.1    6636.23ms    7480.03ms    7480.03ms7485.49ms
+               ticket_comment      4       0    0.0      16.89ms      39.09ms      39.09ms61.30ms
+                 ticket_close      2       0    0.0      46.98ms      46.98ms      46.98ms55.00ms
+       ticket_fulltext_search      2       0    0.0    4683.31ms    4683.31ms    4683.31ms26452.54ms
+            ticket_sla_report      0       0    0.0       0.00ms       0.00ms       0.00ms0.00ms
+     payment_create_with_json      7       0    0.0      72.48ms     110.00ms     110.00ms227.74ms
+  payment_json_lookup_indexed      4       0    0.0      10.15ms      41.05ms      41.05ms916.81ms
+       payment_json_path_scan      0       0    0.0       0.00ms       0.00ms       0.00ms0.00ms
+    payment_idempotent_replay      2       0    0.0      15.62ms      15.62ms      15.62ms168.67ms
+            payment_refund_tx      4       0    0.0       6.77ms       7.37ms       7.37ms52.26ms
+    payment_settlement_report      0       0    0.0       0.00ms       0.00ms       0.00ms0.00ms
+    payment_json_table_splits      1       1    0.0  120061.71ms  120061.71ms  120061.71ms120061.71ms
+          log_batch_insert_50      6       0    0.0     236.54ms     783.41ms     783.41ms1154.69ms
+            log_recent_errors      4       0    0.0      55.82ms     106.50ms     106.50ms145.53ms
+       log_count_by_level_day      1       1    0.0  120000.22ms  120000.22ms  120000.22ms120000.22ms
+             log_trace_prefix      4       0    0.0       9.43ms      17.21ms      17.21ms20.84ms
+         log_retention_delete      1       0    0.0   33250.43ms   33250.43ms   33250.43ms33250.43ms
+            dwh_bulk_load_200      1       0    0.0    4628.24ms    4628.24ms    4628.24ms4628.24ms
+         dwh_star_join_report      5       5    0.0  120001.76ms  120009.69ms  120009.69ms120059.23ms
+            dwh_rollup_report      7       7    0.0  120002.42ms  120018.61ms  120018.61ms120022.44ms
+           dwh_window_ranking      2       2    0.0  120001.60ms  120001.60ms  120001.60ms120058.89ms
+        dwh_aggregate_refresh      4       0    0.0      29.41ms      39.72ms      39.72ms130.03ms
+
+total 80 operations in 156.6s = 0.5 ops/s, 16 errors
+  error x16: context deadline exceeded
+
+wrote reports/percona-8.4.13/mixed.json

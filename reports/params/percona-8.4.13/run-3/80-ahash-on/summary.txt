@@ -1,0 +1,8 @@
+Fri Dec 11 01:45:34 AM UTC 2026
+
+workers 8, 40s per scenario, op timeout 60s
+
+overlay:
+# Official default in 8.4: OFF (it was ON in 8.0). Test both directions.
+[mysqld]
+innodb_adaptive_hash_index=ON

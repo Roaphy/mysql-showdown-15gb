@@ -1,0 +1,9 @@
+mysql 8.4.13-13   database stressdb
+scenario lock   workers 16   duration 1m0s
+
+                operation  count  errors  ops/s      p50      p95       p99max
+  two_row_update_deadlock  40232       0  670.4  13.92ms  79.46ms  148.87ms443.64ms
+
+total 40232 operations in 60.0s = 670.4 ops/s, 0 errors
+
+wrote reports/percona-8.4.13/lock.json

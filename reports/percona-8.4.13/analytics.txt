@@ -1,0 +1,26 @@
+mysql 8.4.13-13   database stressdb
+scenario analytics   workers 16   duration 1m0s
+
+                    operation  count  errors  ops/s          p50          p95          p99max
+            dwh_bulk_load_200     10       0    0.1    2989.46ms    7451.80ms    7451.80ms7651.04ms
+         dwh_star_join_report      7       7    0.1  120003.25ms  120031.94ms  120031.94ms120033.01ms
+            dwh_rollup_report      2       2    0.0  120031.44ms  120031.44ms  120031.44ms120031.50ms
+           dwh_window_ranking      2       2    0.0  120000.51ms  120000.51ms  120000.51ms120031.18ms
+        dwh_aggregate_refresh      4       0    0.0     196.39ms     216.80ms     216.80ms76160.30ms
+          log_batch_insert_50      0       0    0.0       0.00ms       0.00ms       0.00ms0.00ms
+            log_recent_errors      0       0    0.0       0.00ms       0.00ms       0.00ms0.00ms
+       log_count_by_level_day      2       2    0.0  120000.16ms  120000.16ms  120000.16ms120032.26ms
+             log_trace_prefix      1       0    0.0      73.28ms      73.28ms      73.28ms73.28ms
+         log_retention_delete      2       0    0.0   47245.57ms   47245.57ms   47245.57ms89742.74ms
+     payment_create_with_json      3       0    0.0      40.77ms      40.77ms      40.77ms318.86ms
+  payment_json_lookup_indexed      4       0    0.0      64.98ms     267.96ms     267.96ms1550.77ms
+       payment_json_path_scan      0       0    0.0       0.00ms       0.00ms       0.00ms0.00ms
+    payment_idempotent_replay      0       0    0.0       0.00ms       0.00ms       0.00ms0.00ms
+            payment_refund_tx      2       0    0.0      14.76ms      14.76ms      14.76ms110.75ms
+    payment_settlement_report      1       1    0.0  120034.18ms  120034.18ms  120034.18ms120034.18ms
+    payment_json_table_splits      0       0    0.0       0.00ms       0.00ms       0.00ms0.00ms
+
+total 40 operations in 135.0s = 0.3 ops/s, 14 errors
+  error x14: context deadline exceeded
+
+wrote reports/percona-8.4.13/analytics.json

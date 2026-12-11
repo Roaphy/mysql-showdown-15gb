@@ -1,0 +1,64 @@
+{
+  "scenario": "dwh",
+  "workers": 16,
+  "duration_seconds": 172.198046668,
+  "total_ops": 19,
+  "total_errors": 14,
+  "ops_per_second": 0.11033806926179737,
+  "ops": [
+    {
+      "name": "dwh_bulk_load_200",
+      "count": 2,
+      "errors": 1,
+      "ops_per_second": 0.011614533606504987,
+      "p50_ms": 1979.25,
+      "p95_ms": 1979.25,
+      "p99_ms": 1979.25,
+      "max_ms": 52146.14
+    },
+    {
+      "name": "dwh_star_join_report",
+      "count": 3,
+      "errors": 3,
+      "ops_per_second": 0.01742180040975748,
+      "p50_ms": 120032.64,
+      "p95_ms": 120032.64,
+      "p99_ms": 120032.64,
+      "max_ms": 120035.88
+    },
+    {
+      "name": "dwh_rollup_report",
+      "count": 5,
+      "errors": 5,
+      "ops_per_second": 0.029036334016262468,
+      "p50_ms": 120032.63,
+      "p95_ms": 120033.17,
+      "p99_ms": 120033.17,
+      "max_ms": 120050.06
+    },
+    {
+      "name": "dwh_window_ranking",
+      "count": 5,
+      "errors": 5,
+      "ops_per_second": 0.029036334016262468,
+      "p50_ms": 120034.64,
+      "p95_ms": 120036.48,
+      "p99_ms": 120036.48,
+      "max_ms": 120036.59
+    },
+    {
+      "name": "dwh_aggregate_refresh",
+      "count": 4,
+      "errors": 0,
+      "ops_per_second": 0.023229067213009973,
+      "p50_ms": 69033.87,
+      "p95_ms": 82613.38,
+      "p99_ms": 82613.38,
+      "max_ms": 83276.1
+    }
+  ],
+  "error_samples": {
+    "Error 1205 (HY000): Lock wait timeout exceeded; try restarting transaction": 1,
+    "context deadline exceeded": 13
+  }
+}

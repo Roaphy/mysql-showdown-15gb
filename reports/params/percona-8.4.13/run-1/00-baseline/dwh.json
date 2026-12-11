@@ -1,0 +1,64 @@
+{
+  "scenario": "dwh",
+  "workers": 8,
+  "duration_seconds": 95.143498816,
+  "total_ops": 10,
+  "total_errors": 8,
+  "ops_per_second": 0.10510439624823141,
+  "ops": [
+    {
+      "name": "dwh_bulk_load_200",
+      "count": 4,
+      "errors": 2,
+      "ops_per_second": 0.042041758499292564,
+      "p50_ms": 35100.34,
+      "p95_ms": 50944.68,
+      "p99_ms": 50944.68,
+      "max_ms": 52809.57
+    },
+    {
+      "name": "dwh_star_join_report",
+      "count": 4,
+      "errors": 4,
+      "ops_per_second": 0.042041758499292564,
+      "p50_ms": 60002.15,
+      "p95_ms": 60005.75,
+      "p99_ms": 60005.75,
+      "max_ms": 60033.28
+    },
+    {
+      "name": "dwh_rollup_report",
+      "count": 1,
+      "errors": 1,
+      "ops_per_second": 0.010510439624823141,
+      "p50_ms": 60000.93,
+      "p95_ms": 60000.93,
+      "p99_ms": 60000.93,
+      "max_ms": 60000.93
+    },
+    {
+      "name": "dwh_window_ranking",
+      "count": 0,
+      "errors": 0,
+      "ops_per_second": 0,
+      "p50_ms": 0,
+      "p95_ms": 0,
+      "p99_ms": 0,
+      "max_ms": 0
+    },
+    {
+      "name": "dwh_aggregate_refresh",
+      "count": 1,
+      "errors": 1,
+      "ops_per_second": 0.010510439624823141,
+      "p50_ms": 60001.21,
+      "p95_ms": 60001.21,
+      "p99_ms": 60001.21,
+      "max_ms": 60001.21
+    }
+  ],
+  "error_samples": {
+    "Error 1205 (HY000): Lock wait timeout exceeded; try restarting transaction": 2,
+    "context deadline exceeded": 6
+  }
+}

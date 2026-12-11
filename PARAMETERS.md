@@ -166,6 +166,35 @@ The first, single-run version of this page called
   host. A meaningful tuning result needs a bigger dataset window or a faster
   disk, not more repetitions of this one.
 
+## The same sweep on Percona 8.4.13-13
+
+Percona ran the same nine configs, three times, on its own fresh 15 GB load
+(19.44 GB on disk). Same 8 workers, 40 s, same `dbstress` binary.
+
+| Config | Change against the base file | ticket | spread | log | dwh |
+|---|---|---:|---:|---:|---:|
+| `00-baseline` | none | **18.0** | 40% | 0.51 | 0.16 |
+| `10-pool-4g` | pool 2 GB -> 4 GB | 18.6 | 39% | 0.71 | 0.17 |
+| `20-redo-4g` | redo log 100 MB -> 4 GB | 14.4 | 53% | 0.59 | 0.21 |
+| `30-flush-2` | commit flush 1 -> 2 | 16.9 | 50% | 0.55 | 0.19 |
+| `40-dblwr-off` | doublewrite ON -> OFF | 17.0 | 52% | 0.66 | 0.18 |
+| `50-binlog-off` | binary log off | 18.0 | 33% | 0.52 | 0.18 |
+| `60-flush-fsync` | O_DIRECT -> fsync | 13.5 | 40% | 0.74 | 0.18 |
+| `70-tmp-1g` | temp tables 16 MB -> 1 GB | 8.1 | 95% | 0.47 | 0.23 |
+| `80-ahash-on` | adaptive hash index OFF -> ON | 17.3 | 28% | 0.75 | 0.20 |
+
+**Verdict: nothing on this engine either.** `scripts/param-compare.py
+percona-8.4.13` puts the noise floor at **+/-59%**, and every config stays inside
+it. The baseline itself moves 40% between three runs of the same file (14.8,
+22.1, 17.1 ops/s), so a 14% gap between two rows means nothing here.
+
+The one row that looks bad, `70-tmp-1g`, has a 95% spread of its own: 9.7, 11.1
+and then 3.4 ops/s in run 3. That is a host hiccup, not a temp-table effect.
+
+Read both sweep folders the same way: they are useful for the **defaults** (a
+value that is already the default cannot be a win), and useless for ranking
+settings on a 4 vCPU VM with one virtual disk.
+
 ## What to keep
 
 Only two settings are worth carrying into a production file for 8.4, and both

@@ -1,0 +1,14 @@
+mysql 8.4.13-13   database stressdb
+scenario dwh   workers 8   duration 40s
+
+              operation  count  errors  ops/s         p50         p95         p99max
+      dwh_bulk_load_200      4       0    0.0    329.72ms    507.55ms    507.55ms4315.98ms
+   dwh_star_join_report      2       2    0.0  60001.21ms  60001.21ms  60001.21ms60019.30ms
+      dwh_rollup_report      5       5    0.1  60018.37ms  60019.00ms  60019.00ms60038.35ms
+     dwh_window_ranking      1       1    0.0  60019.16ms  60019.16ms  60019.16ms60019.16ms
+  dwh_aggregate_refresh      7       0    0.1   1296.06ms  38037.13ms  38037.13ms38964.18ms
+
+total 19 operations in 100.0s = 0.2 ops/s, 8 errors
+  error x8: context deadline exceeded
+
+wrote reports/params/percona-8.4.13/run-3/10-pool-4g/dwh.json
