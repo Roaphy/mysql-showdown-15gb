@@ -17,29 +17,40 @@ The last run used a **15 GB dataset** with about **93 million rows**. See
 install steps, the time budget, the load order, the pitfalls and a checklist for
 a repeatable comparison.
 
-### Results so far, MySQL Community Server 8.4.13
+### Results so far: MySQL Community 8.4.13 and Percona 8.4.13-13
 
-4 vCPU, 7.5 GB RAM, 2 GB buffer pool, 16 workers, 60 s per scenario.
+4 vCPU, 7.5 GB RAM, 2 GB buffer pool, 16 workers, 60 s per scenario, one fresh
+load and one reboot per engine.
 
-| Scenario | ops/s | errors | p50 | p99 |
-|---|---:|---:|---:|---:|
-| ticket | 20.9 | 0 | 6368 ms | 7744 ms |
-| payment | 0.6 | 0 | 95581 ms | 95581 ms |
-| log | 0.8 | 16 | 120001 ms | 120059 ms |
-| dwh | 0.2 | 16 | 120059 ms | 120059 ms |
-| mixed | 0.3 | 12 | 120027 ms | 120027 ms |
-| lock | 612.7 | 0 | 16 ms | 140 ms |
-| analytics | 0.2 | 15 | 120031 ms | 120032 ms |
+| Scenario | MySQL Community 8.4.13 | Percona Server 8.4.13-13 |
+|---|---:|---:|
+| ticket | 20.9 ops/s, 0 errors | **24.9 ops/s, 0 errors** |
+| payment | 0.6 ops/s | 0.7 ops/s |
+| log | **0.8 ops/s**, 16 errors | 0.7 ops/s, 16 errors |
+| dwh | **0.2 ops/s**, 16 errors | 0.1 ops/s, 14 errors |
+| mixed | 0.3 ops/s, 12 errors | **0.5 ops/s**, 16 errors |
+| lock | 612.7 ops/s | **670.4 ops/s** |
+| analytics | 0.2 ops/s, 15 errors | **0.3 ops/s**, 14 errors |
 
-What the run showed:
+What the runs showed:
 
-- Point writes stay in the low milliseconds at 5-15 million rows.
-- An index on a JSON generated column is about **33 times** faster than an
-  unindexed JSON path scan (2909 ms against 95581 ms).
-- 16 workers is too many for the heavy reports on this dataset: they pass the
-  120 s client timeout. All 59 errors are client timeouts, not server errors.
-- Percona 8.4.13-13 and MariaDB 11.4.13 have **not been run yet**. Their columns
-  in `RESULTS.md` will fill in when their folders land under `reports/`.
+- **The fast paths are the same.** `ticket_open` 13.9 ms against 10.4 ms,
+  `ticket_comment` 12.5 ms against 13.8 ms, `payment_create_with_json` 15.6 ms
+  against 14.7 ms. No engine difference worth a migration.
+- **Percona is faster on the JSON reports.** `payment_json_path_scan` takes
+  75.7 s on Percona and 95.6 s on MySQL; the settlement report 75.9 s against
+  92.8 s. Both are too slow for a request path, so the useful lesson is to index
+  the path, not to change engines.
+- **An index on a JSON generated column is worth about 6 to 33 times.**
+  `payment_json_lookup_indexed` p50 is 13.5 ms on Percona and 2909 ms on MySQL,
+  against 75-95 s for the same filter without an index.
+- **16 workers is too many for the heavy reports.** They pass the 120 s client
+  timeout on both engines. Those errors are client timeouts, not server errors.
+- **MariaDB 11.4.13 has not been run yet.** Its column in `RESULTS.md` fills in
+  when its folder lands under `reports/`.
+- The two `total_gb` values differ (16.47 against 19.44) because MySQL reports
+  `index_length` as 0 for the partitioned log table and Percona counts it. The
+  rows are the same.
 
 ---
 
