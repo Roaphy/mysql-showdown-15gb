@@ -42,7 +42,9 @@ A timeout means a query took longer than 120 s in this test. Most apps stop
 waiting at 30 s, so any query over 30 s is already too slow for production. The
 server keeps working after the client stops waiting. A timeout is a slow report,
 not a crash. The 'Operations that timed out (whole run)' row counts them at the
-120 s limit. To count at 30 s, re-run with `-op-timeout 30s`.
+120 s limit: 59 on MySQL Community, 56 on Percona, 60 on MariaDB. The counts
+are close because the same heavy reports time out on all three engines. To count
+at 30 s, re-run with `-op-timeout 30s`.
 
 Full tables, per operation and per percentile: [RESULTS.md](RESULTS.md).
 
