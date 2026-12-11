@@ -38,10 +38,11 @@ In every table of this project: **bold** = the best value in that row. Bold alon
 means "best here", so on a row where every engine fails the target, the bold
 value is only the least bad.
 
-A timeout means the operation ran longer than the 120 s client limit. The server
-keeps working after the client gives up, so a timeout is a report that is too
-slow for a request path, not a crash. The 'Operations that timed out (whole run)'
-row counts them across all scenarios.
+A timeout means the operation ran longer than the 120 s client limit set for this
+test. Most production apps time out at 30 s, so a timeout here means the query is
+far too slow for a request path. The server keeps working after the client gives
+up, so a timeout is a report that is too slow, not a crash. The 'Operations that
+timed out (whole run)' row counts them across all scenarios.
 
 Full tables, per operation and per percentile: [RESULTS.md](RESULTS.md).
 
