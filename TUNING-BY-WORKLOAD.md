@@ -45,7 +45,36 @@ full text search, a 30-day SLA report.
 | `innodb_buffer_pool_size` | 50-70% of RAM | the working set is the whole ticket table plus its indexes |
 | `innodb_buffer_pool_instances` | 2 to 8 for pools above 1 GB | MySQL and Percona only. MariaDB removed the variable |
 | `max_connections` | raise only if you need it | 8-32 workers never passed the default 151 |
-| FULLTEXT index on the search column | yes | `ticket_fulltext_search` p50 is 2.2 s with an index on 3M rows |
+| FULLTEXT index on the search column | yes | this is an **index you create**, not a server setting. With it, the search took 2.2 s on 3M tickets. See the box below |
+
+### FULLTEXT is an index, not a parameter
+
+There is no switch to turn on. You add an index of type `FULLTEXT` to the table,
+and the query must use `MATCH ... AGAINST`:
+
+```sql
+-- once, after the data is loaded
+ALTER TABLE t_tickets
+  ADD FULLTEXT KEY ft_subject_body (subject, body);
+
+-- the query then uses the index
+SELECT id, subject FROM t_tickets
+ WHERE MATCH (subject, body) AGAINST ('refund' IN BOOLEAN MODE)
+ LIMIT 20;
+```
+
+Cost: disk space, and a longer index build. In this project the whole index phase
+(FULLTEXT included) took 25-40 minutes per engine on 15 GB of data. The search
+must be written with `MATCH ... AGAINST`: a query with `LIKE '%refund%'` reads
+every row and cannot use the index.
+
+The server settings around it are few, and the default of each is fine:
+
+| Setting | Default | When it matters |
+|---|---|---|
+| `innodb_ft_min_token_size` | 3 | a search for a 1-2 letter word hits nothing. Raise it if you store long text, never lower it for speed |
+| `innodb_ft_enable_stopword` | ON | common words are skipped. Turn it off only if a stopword must be found |
+| `ngram_token_size` | 2 | Chinese, Japanese and Korean text needs the ngram parser |
 
 **If you search ticket text, test the engine you plan to use.** On 3M tickets the
 same FULLTEXT query took **2.2 s on Percona, 2.3 s on MySQL and 14.6 s on
