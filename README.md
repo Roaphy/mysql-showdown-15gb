@@ -18,7 +18,7 @@ alone, per engine family.
 install steps, the time budget, the load order, the pitfalls and a checklist for
 a repeatable comparison.
 
-### Summary: the engines side by side
+## 1. The result in one table
 
 Same host, same `my.cnf` values, same 15 GB dataset, same `dbstress` binary,
 16 workers, 60 s per scenario, one fresh load and one reboot per engine.
@@ -40,7 +40,75 @@ value is only the least bad.
 | `analytics` report plus writes (ops/s) | 0.2 | **0.3** | **0.3** |
 | Client timeouts, whole run | 59 | 56 | 60 |
 
-### The five workload types tested
+## 2. How to decide with these numbers
+
+**How to read this table.** The differences that matter are on the reports, not
+on the fast path: no engine wins on a single-row write or read. Three findings
+stand out:
+
+- MariaDB is the fastest on the deadlock loop (952.7 against 670.4) and on
+  payments (1.0 against 0.7), where its JSON scan took 87 s against 76 s on
+  Percona and 96 s on MySQL.
+- MariaDB is far slower on the ticket scenario (8.4 against 20.9 and 24.9) and
+  the cause is one operation: `ticket_fulltext_search` p50 is **14.6 s** on
+  MariaDB, 2.3 s on MySQL and 2.2 s on Percona. If your project searches text,
+  test this on your own data first.
+- Every engine passes the 120 s client timeout on the warehouse reports. Those
+  errors are client timeouts, not server failures.
+
+What the runs showed:
+
+- **The fast paths are the same.** `ticket_open` 13.9 ms against 10.4 ms,
+  `ticket_comment` 12.5 ms against 13.8 ms, `payment_create_with_json` 15.6 ms
+  against 14.7 ms. No engine difference worth a migration.
+- **Percona is faster on the JSON reports.** `payment_json_path_scan` takes
+  75.7 s on Percona and 95.6 s on MySQL; the settlement report 75.9 s against
+  92.8 s. Both are too slow for a request path, so the useful lesson is to index
+  the path, not to change engines.
+- **An index on a JSON generated column is worth about 6 to 33 times.**
+  `payment_json_lookup_indexed` p50 is 13.5 ms on Percona and 2909 ms on MySQL,
+  against 75-95 s for the same filter without an index.
+- **16 workers is too many for the heavy reports.** They pass the 120 s client
+  timeout on both engines. Those errors are client timeouts, not server errors.
+- **MariaDB 11.4.13 has not been run yet.** Its column in `RESULTS.md` fills in
+  when its folder lands under `reports/`.
+- The two `total_gb` values differ (16.47 against 19.44) because MySQL reports
+  `index_length` as 0 for the partitioned log table and Percona counts it. The
+  rows are the same.
+
+**Which setting to look at for your project type:**
+[TUNING-BY-WORKLOAD.md](TUNING-BY-WORKLOAD.md) gives one page per workload
+(ticketing, payments, logs, warehouse, mixed) with the variable, the value and
+the measured reason.
+
+## 3. What was tested
+
+| System | Tables | Rows in the 15 GB set | Operations | What it stresses |
+|---|---|---|---|---|
+| Ticketing | `t_tickets`, `t_ticket_events`, `t_agents` | 3M tickets, 12M events | open, agent queue, comment, close, full text search, SLA report | write transactions, row locks, composite indexes, FULLTEXT |
+| Payments | `p_payments`, `p_ledger`, `p_refunds` | 5M payments, 12M ledger rows | create with JSON body, JSON lookup by generated column, JSON path scan, idempotent replay, refund transaction, settlement report, `JSON_TABLE` splits | DECIMAL money, JSON type, generated column, unique key / error 1062, multi-row transactions |
+| Logs | `l_events` (range partitioned by day) | 40M lines | batch insert of 50, recent errors, count by level, trace prefix search, retention delete | append-heavy writes, partitions, time range scans |
+| Data warehouse | `f_sales`, `d_customer`, `d_product`, `d_date`, `f_sales_daily` | 20M facts, 1M customers, 200k products | star join report, ROLLUP, window ranking, aggregate refresh with upsert | large scans, joins, temp tables, `ON DUPLICATE KEY UPDATE` |
+
+Three more scenarios combine the four systems above: `mixed`, `analytics` and
+`deadlock`. See "The five workload types tested" below for how they map to
+workload types. In `deadlock`, a deadlock (error 1213) is the expected result,
+not a failure.
+
+### Portable SQL for three engines
+
+The schema is written to run on all three engines without edits:
+
+- JSON is read with `JSON_UNQUOTE(JSON_EXTRACT(payload, '$.path'))`, not with the
+  `->>` operator, and there is no multi-valued index. MariaDB has neither.
+- On MySQL and Percona `p_payments.payload` is the native `JSON` type with a
+  stored generated column `card_network` and an index on it.
+- On MariaDB the same column is `LONGTEXT` with `CHECK (JSON_VALID(payload))`,
+  which is what MariaDB offers instead of a JSON type.
+- No engine-specific syntax in the workload, so the same `dbstress` binary
+  measures all three.
+
+## 4. The five workload types tested
 
 One "operation" is not the same amount of work in each row. Compare a row across
 the three engines. Do not compare one row with another row. The numbers are in
@@ -66,77 +134,7 @@ lower by design.
 Per-operation detail is in [RESULTS.md](RESULTS.md). Settings by project type
 are in [TUNING-BY-WORKLOAD.md](TUNING-BY-WORKLOAD.md).
 
-**How to read this table.** The differences that matter are on the reports, not
-on the fast path: no engine wins on a single-row write or read. Three findings
-stand out:
-
-- MariaDB is the fastest on the deadlock loop (952.7 against 670.4) and on
-  payments (1.0 against 0.7), where its JSON scan took 87 s against 76 s on
-  Percona and 96 s on MySQL.
-- MariaDB is far slower on the ticket scenario (8.4 against 20.9 and 24.9) and
-  the cause is one operation: `ticket_fulltext_search` p50 is **14.6 s** on
-  MariaDB, 2.3 s on MySQL and 2.2 s on Percona. If your project searches text,
-  test this on your own data first.
-- Every engine passes the 120 s client timeout on the warehouse reports. Those
-  errors are client timeouts, not server failures.
-
-**Which setting to look at for your project type:**
-[TUNING-BY-WORKLOAD.md](TUNING-BY-WORKLOAD.md) gives one page per workload
-(ticketing, payments, logs, warehouse, mixed) with the variable, the value and
-the measured reason.
-
-What the runs showed:
-
-- **The fast paths are the same.** `ticket_open` 13.9 ms against 10.4 ms,
-  `ticket_comment` 12.5 ms against 13.8 ms, `payment_create_with_json` 15.6 ms
-  against 14.7 ms. No engine difference worth a migration.
-- **Percona is faster on the JSON reports.** `payment_json_path_scan` takes
-  75.7 s on Percona and 95.6 s on MySQL; the settlement report 75.9 s against
-  92.8 s. Both are too slow for a request path, so the useful lesson is to index
-  the path, not to change engines.
-- **An index on a JSON generated column is worth about 6 to 33 times.**
-  `payment_json_lookup_indexed` p50 is 13.5 ms on Percona and 2909 ms on MySQL,
-  against 75-95 s for the same filter without an index.
-- **16 workers is too many for the heavy reports.** They pass the 120 s client
-  timeout on both engines. Those errors are client timeouts, not server errors.
-- **MariaDB 11.4.13 has not been run yet.** Its column in `RESULTS.md` fills in
-  when its folder lands under `reports/`.
-- The two `total_gb` values differ (16.47 against 19.44) because MySQL reports
-  `index_length` as 0 for the partitioned log table and Percona counts it. The
-  rows are the same.
-
----
-
-## What it covers
-
-| System | Tables | Rows in the 15 GB set | Operations | What it stresses |
-|---|---|---|---|---|
-| Ticketing | `t_tickets`, `t_ticket_events`, `t_agents` | 3M tickets, 12M events | open, agent queue, comment, close, full text search, SLA report | write transactions, row locks, composite indexes, FULLTEXT |
-| Payments | `p_payments`, `p_ledger`, `p_refunds` | 5M payments, 12M ledger rows | create with JSON body, JSON lookup by generated column, JSON path scan, idempotent replay, refund transaction, settlement report, `JSON_TABLE` splits | DECIMAL money, JSON type, generated column, unique key / error 1062, multi-row transactions |
-| Logs | `l_events` (range partitioned by day) | 40M lines | batch insert of 50, recent errors, count by level, trace prefix search, retention delete | append-heavy writes, partitions, time range scans |
-| Data warehouse | `f_sales`, `d_customer`, `d_product`, `d_date`, `f_sales_daily` | 20M facts, 1M customers, 200k products | star join report, ROLLUP, window ranking, aggregate refresh with upsert | large scans, joins, temp tables, `ON DUPLICATE KEY UPDATE` |
-
-Three more scenarios combine the four systems above: `mixed`, `analytics` and
-`deadlock`. See "The five workload types tested" above for how they map to
-workload types. In `deadlock`, a deadlock (error 1213) is the expected result,
-not a failure.
-
-### Portable SQL for three engines
-
-The schema is written to run on all three engines without edits:
-
-- JSON is read with `JSON_UNQUOTE(JSON_EXTRACT(payload, '$.path'))`, not with the
-  `->>` operator, and there is no multi-valued index. MariaDB has neither.
-- On MySQL and Percona `p_payments.payload` is the native `JSON` type with a
-  stored generated column `card_network` and an index on it.
-- On MariaDB the same column is `LONGTEXT` with `CHECK (JSON_VALID(payload))`,
-  which is what MariaDB offers instead of a JSON type.
-- No engine-specific syntax in the workload, so the same `dbstress` binary
-  measures all three.
-
----
-
-## Reproduce a run
+## 5. Reproduce a run
 
 On a test host only. Everything lives in the `stressdb` database.
 
@@ -213,9 +211,7 @@ per parameter value, and a `sweep.tsv` with the official default of every value.
 `PARAMETERS.md` has the defaults for 8.4.13, the measured effect, and the
 difference between two runs of the same test, which is about 30% on this host.
 
----
-
-## Fair comparison rules
+## 6. Fair comparison rules
 
 1. Same host, same `my.cnf`, same core count and memory for every engine.
 2. Same dataset, loaded by the same script, from an **empty data directory**.
@@ -224,7 +220,7 @@ difference between two runs of the same test, which is about 30% on this host.
 4. One change at a time. Restart the server before a run so the buffer pool
    starts cold.
 
-### Server settings used
+## 7. Server settings used
 
 ```ini
 innodb_buffer_pool_size       = 2G
@@ -240,14 +236,7 @@ the list: a default value cannot make a run faster. `PARAMETERS.md` lists every
 parameter we looked at, its official default in 8.4.13, and which ones the
 sweep proved to help.
 
-### How each engine was installed
-
-The host antivirus blocks `.rpm` downloads, so all three engines were installed
-from the **official `.tar.xz` tarball** into `/usr/local/mysql`, with a small
-systemd unit. The install method is the same for all three, so the comparison
-stays fair.
-
-### Versions
+## 8. Versions
 
 | Engine | Version used | Note |
 |---|---|---|
@@ -259,9 +248,14 @@ MySQL and Percona share the 8.4 line, so their numbers are directly comparable.
 MariaDB is a different lineage, so compare it as "the MariaDB LTS" and not as
 "the same version".
 
----
+### How each engine was installed
 
-## Flags
+The host antivirus blocks `.rpm` downloads, so all three engines were installed
+from the **official `.tar.xz` tarball** into `/usr/local/mysql`, with a small
+systemd unit. The install method is the same for all three, so the comparison
+stays fair.
+
+## 9. Flags
 
 | Flag | Default | Meaning |
 |---|---|---|
@@ -283,9 +277,7 @@ the operation mix decides the numbers:
 - `dwh`, `analytics`: 2-4 workers. More workers only add queue time.
 - `deadlock`: any count; it is a deadlock probe, not a throughput test.
 
----
-
-## Reading the result
+## 10. Reading the result
 
 - **ops/s** — operations per second. It is the number of operations the run
   finished, divided by the time it took. One operation is one call of the
@@ -301,9 +293,7 @@ the operation mix decides the numbers:
   ran past the client timeout. On a big dataset this is a real finding, not a
   bug: the report query is too heavy for that worker count.
 
----
-
-## Layout
+## 11. Layout
 
 ```
 DBA-GUIDE.md            runbook: install, load, run, read, troubleshoot
@@ -338,13 +328,13 @@ reports/                one folder per engine, reports/params/ per config, and
 | [TUNING-BY-WORKLOAD.md](TUNING-BY-WORKLOAD.md) | which setting to change for your project type |
 | [DBA-GUIDE.md](DBA-GUIDE.md) | the runbook: install, load, run, read, troubleshoot |
 
-## Safety
+## 12. Safety
 
 - It only touches the `stressdb` database.
 - `sql/03-reset.sql` drops that database, nothing else.
 - Do not point `-dsn` at a production server. The load is real: bulk inserts,
   range deletes and full scans.
 
-## License
+## 13. License
 
 MIT, see `LICENSE`.
