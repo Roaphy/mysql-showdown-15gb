@@ -64,6 +64,27 @@ same two rows, so the engine only hands locks from one worker to the next. 613 t
 953 cycles per second and a p50 of 16 ms say how fast that handover is. They say
 nothing about how many users the server can serve.
 
+### How each scenario maps to a workload type
+
+The five workload types below come from the workload + data type stress matrix.
+Each scenario in this repo is one of them. Use the "What to measure" column as
+your pass/fail list, and the "Key parameters" column as the first settings to
+change. The numbers are in the headline table at the top of this page.
+
+| Scenario | Workload type | What to measure (pass/fail) | Key parameters to test & tune (MySQL) |
+|---|---|---|---|
+| `ticket` | Standard & Financial OLTP, plus Read-Heavy / Search (FULLTEXT) | P95 and P99 latency, TPS, lock wait time | connection pool size, isolation level, buffer pool size, FULLTEXT token size |
+| `payment` | Standard & Financial OLTP (JSON callbacks) | P95 and P99 latency, TPS, deadlock rate | isolation level, a stored generated column plus an index on the JSON path, commit durability (`innodb_flush_log_at_trx_commit`) |
+| `log` | Append-Only / Ingestion (time-partitioned, raw JSON) | sustained rows/s, redo log rate (MB/s), checkpoint stall duration | redo log size (`innodb_redo_log_capacity`), checkpoint intervals, partition granularity, compression |
+| `dwh` | OLAP / Batch Integration (wide tables, bulk load) | total elapsed wall-clock time, temp/disk spill rate, sequential I/O throughput | parallelism (2-4 workers, not 16), sort/hash memory (`tmp_table_size`), summary tables refreshed by upsert |
+| `mixed` | HTAP / Mixed (live OLTP writes + heavy OLAP/JSON scans) | OLTP P99 degradation %, buffer pool eviction rate | resource limits (cgroups), read-replica routing, buffer pool size |
+| `analytics` | HTAP / Mixed (a heavy report while writes keep arriving) | same as `mixed`, plus report latency | same as `mixed` |
+| `lock` | Standard & Financial OLTP (contention) | lock/latch wait time, deadlock rate | isolation level, row lock waits, retry logic in the application |
+
+`dwh` and `analytics` are not the same test: `dwh` is the warehouse alone, with
+no application writes, and `analytics` mixes the same warehouse operations with
+live payment and log traffic, so its rate is lower by design.
+
 **How to read this table.** The differences that matter are on the reports, not
 on the fast path: no engine wins on a single-row write or read. Three findings
 stand out:
