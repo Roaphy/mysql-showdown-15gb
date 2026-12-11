@@ -7,8 +7,7 @@ a parameter sweep, and read the result without fooling yourself.
 Read [RESULTS.md](RESULTS.md) for the numbers and [PARAMETERS.md](PARAMETERS.md)
 for the server settings. This page is the runbook.
 
-Marks used in the tables of this project: **bold** = the best value in that row,
-🟢 = meets the target, 🔴 = fails it, ⚪ = not tested.
+Marks used in the tables of this project: **bold** = the best value in that row.
 
 ---
 

@@ -11,8 +11,7 @@ The rule on this page: a setting is worth changing only when its value is **not*
 the default. A value that is already the default cannot give a gain, so it stays
 where the build put it.
 
-Marks: **bold** = the best value in that row, 🟢 = a proven gain above the noise
-floor, 🔴 = a loss or a failed change, ⚪ = not tested.
+Marks: **bold** = the best value in that row.
 
 ---
 
@@ -37,8 +36,8 @@ Two settings give real speed and cost real safety. They are **not** recommended,
 and the stress test did not show a gain from either:
 
 - `innodb_flush_log_at_trx_commit=2`: can lose up to one second of committed
-  transactions on a crash. 🔴 our three runs did not repeat the win it showed once.
-- `innodb_doublewrite=OFF`: a torn page becomes unrecoverable. 🔴 it was 40%
+  transactions on a crash. Our three runs did not repeat the win it showed once.
+- `innodb_doublewrite=OFF`: a torn page becomes unrecoverable. It was 40%
   slower on ticketing in our runs.
 
 ### Leave these at the default
@@ -146,7 +145,7 @@ three runs each, same 8 workers and 40 s.
 | `30-flush-2` | commit flush 1 → 2 | 7.7 | 0.8 | 0.2 | inside noise, and it can lose a second of commits |
 | `40-dblwr-off` | doublewrite ON → OFF | 9.0 | 0.7 | 0.1 | inside noise, and it is unsafe |
 | `60-flush-fsync` | O_DIRECT → fsync | 6.3 | 0.7 | 0.2 | inside noise |
-| `70-tmp-1g` | temp tables 16 MB → 1 GB | 7.2 | 🟢 **0.9** | 0.2 | **+63% on `log`, above the ±54% floor**: a lead to test, not a setting to ship |
+| `70-tmp-1g` | temp tables 16 MB → 1 GB | 7.2 | **0.9** | 0.2 | **+63% on `log`, above the ±54% floor**: a lead to test, not a setting to ship |
 | `80-ahash-on` | adaptive hash index OFF → ON | 9.2 | 0.6 | 0.2 | inside noise; the manual recommends keeping it off |
 
 The `70-tmp-1g` row is the only one that clears the noise floor. Even there, the
