@@ -23,13 +23,16 @@ a repeatable comparison.
 Same host, same `my.cnf` values, same 15 GB dataset, same `dbstress` binary,
 16 workers, 60 s per scenario, one fresh load and one reboot per engine.
 
+Engines tested: MySQL Community 8.4.13 (tarball), Percona Server 8.4.13-13 (el9 RPM),
+MariaDB Server 11.4.13 (tarball + `libxcrypt-compat`), all on Rocky 9. Scenarios:
+`ticket`, `payment`, `log`, `dwh`, `mixed`, `deadlock`, `analytics`.
+
 In every table of this project: **bold** = the best value in that row. Bold alone
 means "best here", so on a row where every engine fails the target, the bold
 value is only the least bad.
 
 | | MySQL Community | Percona Server | MariaDB Server |
 |---|---|---|---|
-| Version tested | **8.4.13** (tarball) | **8.4.13-13** (el9 RPM) | **11.4.13** (tarball + `libxcrypt-compat`) |
 | `ticket` (ops/s) | 20.9 | **24.9** | 8.4 |
 | `payment` (ops/s) | 0.6 | 0.7 | **1.0** |
 | `log` (ops/s) | **0.8** | 0.7 | **0.8** |
