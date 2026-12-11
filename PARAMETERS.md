@@ -296,3 +296,8 @@ worse. Do not ship them on the strength of an old guide:
 - `innodb_flush_log_at_trx_commit=1` (it is already the default)
 - `max_connections=300` for this workload: 8-32 workers never needed more than
   the default 151.
+
+Two rows above are MySQL and Percona only. MariaDB 11.4 has no
+`temptable_max_ram` (its in-memory temp-table limit is `tmp_memory_table_size`,
+default 16 MB), and its default `innodb_io_capacity` is **200**, so the `200`
+line is not a change there and `10000` would be one.

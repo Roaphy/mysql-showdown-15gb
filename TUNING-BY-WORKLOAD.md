@@ -50,9 +50,14 @@ MariaDB**. Everything else in this scenario is equal on the three engines (open
 13-14 ms, comment 13-14 ms, close 18-20 ms). If text search is on your request
 path, this one number decides more than any setting on this page.
 
-Do not add: `innodb_adaptive_hash_index=ON` (default is OFF, no gain),
-`innodb_flush_neighbors=1` (default 0 suits SSD), `innodb_io_capacity=200`
-(default is 10000).
+Do not add: `innodb_adaptive_hash_index=ON` (default is OFF on all three, no
+gain) and `innodb_flush_neighbors=1` (default 0 suits SSD).
+
+`innodb_io_capacity` is the one row where the engines do not share a default:
+**10000 on MySQL 8.4 and Percona, 200 on MariaDB 11.4**. Copying `200` into a
+MySQL file makes it 50 times smaller, and copying `10000` into the MariaDB
+equivalent is a real change with no measurement behind it. Leave it where your
+build put it.
 
 ## Payments, orders, JSON payloads
 
@@ -81,7 +86,8 @@ level per day, trace prefix search, retention delete.
 | Daily partitions on the time column | yes | the retention delete took 31 s on the MySQL run; `DROP PARTITION` releases the same rows at once |
 | `innodb_redo_log_capacity` (MySQL, Percona) | leave at 100 MB unless you buffer big batches | 4 GB gave no gain above noise |
 | `innodb_log_file_size` (MariaDB) | the same idea, different name | do not copy the MySQL name into MariaDB |
-| `disable_log_bin` | only when there is no replica and no point-in-time recovery | it broke nothing in the test but it was not faster either |
+| `disable_log_bin` (MySQL, Percona) | only when there is no replica and no point-in-time recovery | it broke nothing in the test but it was not faster either |
+| `log_bin` (MariaDB) | nothing to set | the binary log is OFF by default in MariaDB 11.4, so there is no line to add and nothing to disable |
 
 `log_count_by_level_day` passed the 120 s client timeout on both engines. That
 is a reporting query on a partitioned table, not a write problem: keep it out of
@@ -107,7 +113,8 @@ a daily summary.
 |---|---|---|
 | Worker count for reports | 2 to 4, not 16 | at 16 workers every report queues, and the run measures the queue |
 | `tmp_table_size`, `max_heap_table_size` | set them on the **session** that runs the report | on MySQL and Percona the global overlay (1 GB) gave no gain on `dwh`, and it costs memory for every session. On MariaDB the same overlay stayed at 0.2 ops/s on `dwh` |
-| `temptable_max_ram` | leave at 1 GB | it is already the default |
+| `temptable_max_ram` (MySQL 8.4, Percona) | leave at 1 GB | it is already the default there |
+| `tmp_memory_table_size` (MariaDB only) | 16 MB at the default, and the same session rule as above | MariaDB has no `temptable_max_ram`; this is its in-memory temp-table limit, and `tmp_disk_table_size` (unlimited by default) is the disk side |
 | A summary table refreshed by `ON DUPLICATE KEY UPDATE` | yes | the workload refresh took 62 ms median against 120 s for the live join |
 
 Expect `dwh` to read 0.1-0.2 ops/s on a 4 vCPU host with a 2 GB buffer pool on
@@ -131,6 +138,8 @@ writes, and no setting in this sweep fixed that.
 | Buffer pool size | `innodb_buffer_pool_size` | `innodb_buffer_pool_size` | `innodb_buffer_pool_size` |
 | Buffer pool instances | `innodb_buffer_pool_instances` | `innodb_buffer_pool_instances` | **not available** |
 | Redo log size | `innodb_redo_log_capacity` | `innodb_redo_log_capacity` | `innodb_log_file_size` |
+| In-memory temp table limit | `temptable_max_ram` (1 GB) | `temptable_max_ram` (1 GB) | `tmp_memory_table_size` (16 MB) |
+| I/O capacity default | `innodb_io_capacity` = 10000 | `innodb_io_capacity` = 10000 | `innodb_io_capacity` = 200 |
 | JSON type | `JSON` | `JSON` | `LONGTEXT` + `JSON_VALID` check |
 | CTE recursion limit | `cte_max_recursion_depth` | `cte_max_recursion_depth` | `max_recursive_iterations` |
 | Read the JSON path | `JSON_EXTRACT` | `JSON_EXTRACT` | `JSON_EXTRACT` |
