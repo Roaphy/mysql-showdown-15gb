@@ -2,6 +2,20 @@
 
 Same schema, same data, same generator for every engine. Times are milliseconds, throughput is operations per second.
 
+## Versions tested
+
+Every number on this page is tied to the exact build below. Do not compare a
+number from this page with a different patch release.
+
+| Engine | Full version | Build | Installed from |
+|---|---|---|---|
+| MySQL Community Server | **8.4.13** | `8.4.13` | official glibc 2.28 tarball |
+| Percona Server for MySQL | **8.4.13-13** | `8.4.13-13` | official el9 RPM `percona-server-server-8.4.13-13.1.el9` |
+| MariaDB Server | **11.4.13** | `11.4.13` | official `linux-systemd-x86_64` tarball |
+
+The engine runs alone on the host, both other engines stopped. The dataset,
+the `dbstress` binary and the `my.cnf` values are identical for all three.
+
 ## Status of the engine comparison
 
 | Engine | Run | State |

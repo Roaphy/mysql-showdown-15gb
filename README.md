@@ -17,20 +17,36 @@ The last run used a **15 GB dataset** with about **93 million rows**. See
 install steps, the time budget, the load order, the pitfalls and a checklist for
 a repeatable comparison.
 
-### Results so far: MySQL Community 8.4.13 and Percona 8.4.13-13
+### Summary: the engines side by side
 
-4 vCPU, 7.5 GB RAM, 2 GB buffer pool, 16 workers, 60 s per scenario, one fresh
-load and one reboot per engine.
+Same host, same `my.cnf` values, same 15 GB dataset, same `dbstress` binary,
+16 workers, 60 s per scenario, one fresh load and one reboot per engine.
 
-| Scenario | MySQL Community 8.4.13 | Percona Server 8.4.13-13 |
-|---|---:|---:|
-| ticket | 20.9 ops/s, 0 errors | **24.9 ops/s, 0 errors** |
-| payment | 0.6 ops/s | 0.7 ops/s |
-| log | **0.8 ops/s**, 16 errors | 0.7 ops/s, 16 errors |
-| dwh | **0.2 ops/s**, 16 errors | 0.1 ops/s, 14 errors |
-| mixed | 0.3 ops/s, 12 errors | **0.5 ops/s**, 16 errors |
-| lock | 612.7 ops/s | **670.4 ops/s** |
-| analytics | 0.2 ops/s, 15 errors | **0.3 ops/s**, 14 errors |
+| | MySQL Community | Percona Server | MariaDB Server |
+|---|---|---|---|
+| Version tested | **8.4.13** | **8.4.13-13** | **11.4.13** |
+| Install on Rocky 9 | tarball | el9 RPM | tarball + `libxcrypt-compat` |
+| ticket (ops/s) | 20.9 | **24.9** | pending |
+| payment (ops/s) | 0.6 | **0.7** | pending |
+| log (ops/s) | **0.8** | 0.7 | pending |
+| dwh (ops/s) | **0.2** | 0.1 | pending |
+| mixed (ops/s) | 0.3 | **0.5** | pending |
+| lock loop (ops/s) | 612.7 | **670.4** | pending |
+| analytics (ops/s) | 0.2 | **0.3** | pending |
+| Client timeouts, whole run | 59 | 56 | pending |
+
+MariaDB 11.4.13 is loaded and measuring now. Its column fills in when the run
+finishes.
+
+**How to read this table.** The differences that matter are on the reports, not
+on the fast path: Percona is ahead on the deadlock loop and on the JSON reports,
+MySQL is slightly ahead on the log count and the warehouse join. No engine wins
+on a single-row write or read.
+
+**Which setting to look at for your project type:**
+[TUNING-BY-WORKLOAD.md](TUNING-BY-WORKLOAD.md) gives one page per workload
+(ticketing, payments, logs, warehouse, mixed) with the variable, the value and
+the measured reason.
 
 What the runs showed:
 

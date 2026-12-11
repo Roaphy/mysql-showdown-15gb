@@ -96,6 +96,18 @@ systemctl daemon-reload && systemctl start mysqld
 `--initialize-insecure` creates `root` with no password. That is fine only on a
 host with no network exposure and no other accounts.
 
+**MariaDB needs one extra library.** Its 11.4.13 tarball links `libcrypt.so.1`,
+which Rocky 9 no longer ships. Without it `mariadbd` exits at once with
+`error while loading shared libraries: libcrypt.so.1`:
+
+```bash
+dnf -y --disablerepo='*' --enablerepo='baseos,appstream,extras' install libxcrypt-compat
+```
+
+Disable the other repositories by name here, not with a pattern: the Percona
+repositories that the RPM install adds are blocked by the antivirus on this
+network, and `dnf` then fails before it installs anything.
+
 **Percona Server 8.4.13-13 is the exception.** Its glibc 2.28 tarball needs
 `libssl.so.1.1`, which Rocky 9 does not ship, so the binary does not start:
 

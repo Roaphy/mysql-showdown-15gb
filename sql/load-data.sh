@@ -94,7 +94,13 @@ load_one f_sales         facts.tsv    "date_key, customer_key, product_key, chan
 pids="$pids $!"
 wait $pids
 for f in /var/tmp/ld-*.log; do
-    if [ -s "$f" ]; then echo "    error in $f:"; cat "$f"; exit 1; fi
+    # MariaDB writes a deprecation notice and charset warnings to this log on a
+    # clean load, so a non-empty file is not an error. Only a real error stops us.
+    if grep -qiE "^ERROR|error [0-9]{4}" "$f"; then
+        echo "    error in $f:"; cat "$f"; exit 1
+    elif [ -s "$f" ]; then
+        echo "    note: $f has messages but no error"
+    fi
 done
 
 echo "==> indexes (after load, much faster than maintaining them row by row)"

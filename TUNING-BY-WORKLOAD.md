@@ -1,0 +1,130 @@
+# Which settings to look at, by project type
+
+This page answers one question: **I run this kind of system, what do I configure
+first?**
+
+Rules for this page:
+
+- A setting is listed only if the official default is **different** from the
+  value given, or if it is a functional need.
+- A setting is only called a gain when the stress test showed it. Where the test
+  could not prove a gain, the page says so.
+- The measured numbers are on one 4 vCPU, 7.5 GB VM with one virtual disk, on a
+  15 GB dataset. That is a small lab host. Treat the values as a starting point,
+  then measure on your own hardware.
+
+The defaults themselves are in [PARAMETERS.md](PARAMETERS.md). The engine
+numbers are in [RESULTS.md](RESULTS.md).
+
+---
+
+## Start here: the four settings that matter on every project
+
+| Setting | Value | Why | Measured? |
+|---|---|---|---|
+| `innodb_buffer_pool_size` | 50-70% of RAM on a dedicated host (4 GB on this 7.5 GB VM) | the default is 128 MB, which holds nothing of a 15 GB working set | no gain proven at 40 s, but 128 MB is unusable |
+| `innodb_flush_method` | `O_DIRECT` | removes double caching between the OS and InnoDB | yes: `fsync` was slower on two of three scenarios in every run |
+| `innodb_flush_log_at_trx_commit` | `1` (the default, keep it) | any other value can lose committed transactions | no: `2` did not repeat its one-run gain |
+| `innodb_doublewrite` | `ON` (the default, keep it) | a torn page is unrecoverable without it | no: turning it off was not faster, and it was 40% slower on ticketing |
+
+Everything else in `PARAMETERS.md` either is already the default or did not
+survive three runs.
+
+---
+
+## Ticketing and other write-heavy OLTP
+
+What the test does: 3M tickets, 12M events, open/comment/close, agent queue,
+full text search, a 30-day SLA report.
+
+| Look at | Value | Reason |
+|---|---|---|
+| `innodb_buffer_pool_size` | 50-70% of RAM | the working set is the whole ticket table plus its indexes |
+| `innodb_buffer_pool_instances` | 2 to 8 for pools above 1 GB | MySQL and Percona only. MariaDB removed the variable |
+| `max_connections` | raise only if you need it | 8-32 workers never passed the default 151 |
+| FULLTEXT index on the search column | yes | `ticket_fulltext_search` p50 is 2.2 s with an index on 3M rows |
+
+Do not add: `innodb_adaptive_hash_index=ON` (default is OFF, no gain),
+`innodb_flush_neighbors=1` (default 0 suits SSD), `innodb_io_capacity=200`
+(default is 10000).
+
+## Payments, orders, JSON payloads
+
+What the test does: 5M payments with a JSON body, 12M ledger rows, idempotent
+replay on a unique key, refund in a transaction, settlement report, `JSON_TABLE`
+splits.
+
+| Look at | Value | Reason |
+|---|---|---|
+| A stored generated column plus a normal index on the JSON path you filter | yes | `payment_json_lookup_indexed` p50 2.9 s against 95.6 s for the same filter with no index on MySQL. Percona: 13.5 s against 75.7 s |
+| `transaction_isolation` | leave `REPEATABLE READ` | no test showed a gain from changing it |
+| Syntax that works on all three engines | `JSON_UNQUOTE(JSON_EXTRACT(...))` | MariaDB has no `->>` operator and no multi-valued index |
+| MariaDB JSON column | `LONGTEXT` with `CHECK (JSON_VALID(payload))` | MariaDB has no JSON type; the index still works |
+
+This is the project type where engine choice showed a real difference: Percona
+finished the JSON path scan in 75.7 s where MySQL took 95.6 s. Both are too slow
+for a request path, so the index matters more than the engine.
+
+## Logs and ingest
+
+What the test does: 40M log rows, batch insert of 50, recent errors, count by
+level per day, trace prefix search, retention delete.
+
+| Look at | Value | Reason |
+|---|---|---|
+| Daily partitions on the time column | yes | the retention delete took 31 s on the MySQL run; `DROP PARTITION` releases the same rows at once |
+| `innodb_redo_log_capacity` (MySQL, Percona) | leave at 100 MB unless you buffer big batches | 4 GB gave no gain above noise |
+| `innodb_log_file_size` (MariaDB) | the same idea, different name | do not copy the MySQL name into MariaDB |
+| `disable_log_bin` | only when there is no replica and no point-in-time recovery | it broke nothing in the test but it was not faster either |
+
+`log_count_by_level_day` passed the 120 s client timeout on both engines. That
+is a reporting query on a partitioned table, not a write problem: keep it out of
+the request path.
+
+## Data warehouse and reporting
+
+What the test does: 20M sales facts, star join, ROLLUP, window ranking, upsert of
+a daily summary.
+
+| Look at | Value | Reason |
+|---|---|---|
+| Worker count for reports | 2 to 4, not 16 | at 16 workers every report queues, and the run measures the queue |
+| `tmp_table_size`, `max_heap_table_size` | set them on the **session** that runs the report | the global overlay (1 GB) gave no gain, and it costs memory for every session |
+| `temptable_max_ram` | leave at 1 GB | it is already the default |
+| A summary table refreshed by `ON DUPLICATE KEY UPDATE` | yes | the workload refresh took 62 ms median against 120 s for the live join |
+
+Expect `dwh` to read 0.1-0.2 ops/s on a 4 vCPU host with a 2 GB buffer pool on
+both engines. Do not buy hardware from that number alone; it is one report.
+
+## Mixed production traffic
+
+`mixed` runs all four systems at once. Percona reached 0.5 ops/s, MySQL 0.3, and
+both logged only client timeouts on the heavy reports.
+
+For a real mixed system: **separate the reporting from the transactional host.**
+On one 4 vCPU box the long reports take the buffer pool and the CPU from the
+writes, and no setting in this sweep fixed that.
+
+---
+
+## What each engine calls the same thing
+
+| Idea | MySQL 8.4 | Percona 8.4 | MariaDB 11.4 |
+|---|---|---|---|
+| Buffer pool size | `innodb_buffer_pool_size` | `innodb_buffer_pool_size` | `innodb_buffer_pool_size` |
+| Buffer pool instances | `innodb_buffer_pool_instances` | `innodb_buffer_pool_instances` | **not available** |
+| Redo log size | `innodb_redo_log_capacity` | `innodb_redo_log_capacity` | `innodb_log_file_size` |
+| JSON type | `JSON` | `JSON` | `LONGTEXT` + `JSON_VALID` check |
+| CTE recursion limit | `cte_max_recursion_depth` | `cte_max_recursion_depth` | `max_recursive_iterations` |
+| Read the JSON path | `JSON_EXTRACT` | `JSON_EXTRACT` | `JSON_EXTRACT` |
+
+## Where the sweep is weak, and what to do instead
+
+Three full runs of the same nine configs showed that this host cannot rank
+settings: the baseline moved 40% between runs on Percona, and a config measured
+24 ops/s in one place and 13 in another with no change at all. See
+[PARAMETERS.md](PARAMETERS.md) for the raw tables.
+
+So use this page for the **direction** (which variable matters for which
+workload), and prove the value on your own host with the battery in
+[README.md](README.md).
