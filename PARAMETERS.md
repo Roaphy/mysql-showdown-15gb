@@ -9,7 +9,8 @@ Two engine families are tested here, and they need two sections:
 
 The rule on this page: a setting is worth changing only when its value is **not**
 the default. A value that is already the default cannot give a gain, so it stays
-where the build put it.
+where the build put it. The full table below gives the 8.4 default next to every
+performance setting, so you can see at a glance which lines are worth adding.
 
 Marks: **bold** = the best value in that row.
 
@@ -26,12 +27,15 @@ Percona Server for MySQL is built from the same 8.4 code as MySQL Community, so
 it has the same variable names and the same defaults. The two builds answered the
 same on every setting we checked, and the same `/etc/my.cnf` runs on both.
 
-### Change these two
+### Change this one
 
 | Setting | Value | Why |
 |---|---|---|
-| `innodb_buffer_pool_size` | 50-70% of RAM on a dedicated host (4 GB on our 7.5 GB VM) | the default is **128 MB**, which cannot hold any part of a 15 GB working set. This is the one default that is clearly too small. Decide the size from your hot data: run `SHOW GLOBAL STATUS LIKE 'Innodb_buffer_pool_reads';` against `...read_requests` after a day. Many disk reads mean the pool is too small |
-| `innodb_flush_method` | `O_DIRECT` | it stops MySQL and the OS from caching the same pages twice. Some hosts already choose it; check before you set it (below) |
+| `innodb_buffer_pool_size` | 50-70% of RAM on a dedicated host (4 GB on our 7.5 GB VM) | the default is **128 MB**, which cannot hold any part of a 15 GB working set. This is the one default that is clearly too small. Decide the size from your hot data: run `SHOW GLOBAL STATUS LIKE 'Innodb_buffer_pool_read%';` and compare `..._reads` with `..._read_requests`. Many disk reads mean the pool is too small |
+
+`innodb_flush_method` is **already** `O_DIRECT` in 8.4 on Linux when the file
+system supports it, so there is no line to add. Check it before you copy an old
+guide:
 
 ```bash
 mysqld --no-defaults --verbose --help | grep '^innodb-flush-method'
@@ -44,6 +48,53 @@ and the stress test did not show a gain from either:
   transactions on a crash. Our three runs did not repeat the win it showed once.
 - `innodb_doublewrite=OFF`: a torn page becomes unrecoverable. It was 40%
   slower on ticketing in our runs.
+
+### After the test: read these counters first
+
+Run these two statements on the server that did the work. The table below maps
+each number to the setting that controls it.
+
+```sql
+SHOW GLOBAL STATUS WHERE Variable_name IN (
+  'Innodb_buffer_pool_reads','Innodb_buffer_pool_read_requests',
+  'Innodb_buffer_pool_wait_free','Innodb_log_waits',
+  'Innodb_os_log_written','Innodb_data_reads','Innodb_data_writes',
+  'Innodb_row_lock_waits','Innodb_row_lock_time_avg','Innodb_deadlocks',
+  'Created_tmp_tables','Created_tmp_disk_tables',
+  'Sort_merge_passes','Select_full_join','Select_scan',
+  'Table_open_cache_misses','Table_open_cache_overflows',
+  'Max_used_connections','Threads_connected','Aborted_clients',
+  'Slow_queries','Questions');
+SHOW VARIABLES WHERE Variable_name IN (
+  'max_connections','table_open_cache','tmp_table_size',
+  'max_heap_table_size','temptable_max_ram','join_buffer_size',
+  'sort_buffer_size','max_allowed_packet');
+```
+
+| What the number tells you | Where to look | If it is bad, change |
+|---|---|---|
+| `Innodb_buffer_pool_reads` is a large part of `..._read_requests` | the pool cannot hold the hot data | `innodb_buffer_pool_size` |
+| `Innodb_buffer_pool_wait_free` grows above 0 | the pool is full and flushing cannot keep up | `innodb_buffer_pool_size`, `innodb_io_capacity` |
+| `Innodb_log_waits` grows above 0 | the log buffer is too small for one transaction | `innodb_log_buffer_size` |
+| `Innodb_os_log_written` is very large and bursty | the redo log wraps too often | `innodb_redo_log_capacity` |
+| `Created_tmp_disk_tables` is a large part of `Created_tmp_tables` | sorts and `GROUP BY` spill to disk | `tmp_table_size`, `max_heap_table_size`, `temptable_max_ram` |
+| `Sort_merge_passes` grows above 0 | the sort buffer is too small for that query | `sort_buffer_size` on that session only |
+| `Select_full_join` grows above 0 | a join runs without an index | add an index first, then `join_buffer_size` |
+| `Table_open_cache_misses` or `..._overflows` grows | the table cache is too small | `table_open_cache` |
+| `Max_used_connections` reaches `max_connections` | the server ran out of connection slots | `max_connections` |
+| `Innodb_row_lock_waits` and `..._time_avg` are high | two workers want the same row | query and index design, shorter transactions |
+| `Aborted_clients` grows, and the error log says `ER_NET_PACKET_TOO_LARGE` | one statement or row is bigger than the packet limit | `max_allowed_packet`, on the server and the client |
+| `Slow_queries` grows | the queries are slow, not the server | `performance_schema`, then the query and its index |
+
+`performance_schema` is **ON** by default in 8.4. Use it to find the queries
+behind the slow numbers:
+
+```sql
+SELECT digest_text, count_star, avg_timer_wait/1e12 AS avg_sec,
+       sum_rows_examined, sum_no_index_used
+FROM performance_schema.events_statements_summary_by_digest
+ORDER BY avg_timer_wait DESC LIMIT 10;
+```
 
 ### How to decide, in three questions
 
@@ -59,23 +110,96 @@ Before you add any line to `my.cnf`, answer these:
 3. **What does the change cost?** Memory, safety (lost commits, torn pages), or a
    longer crash recovery. A speed win that risks data is not a tuning choice.
 
-### Check these before you touch them
+### All performance settings, grouped
 
-These settings are **not** "leave it forever". Each one depends on your host or
-your data. The third column says what to look at, and where to look.
+Defaults are from the MySQL 8.4 manual. "Leave it" means the default is already
+the value you want, so a line in `my.cnf` changes nothing.
 
-| Setting | Default in 8.4 | How you decide |
+**Memory that the server shares (one copy):**
+
+| Setting | Default in 8.4 | When to change |
 |---|---|---|
-| `max_connections` | 151 | run `SHOW GLOBAL STATUS LIKE 'Max_used_connections';` and `SHOW VARIABLES LIKE 'max_connections';`. If the first number reaches the second, raise the second. Each connection costs memory. Our 32 workers never came near 151. Our test file sets 300, but no run needed it |
-| `innodb_flush_log_at_trx_commit` | 1 | a business question, not a speed question. Any value above 1 can lose up to one second of committed transactions on a crash. If losing that is acceptable, test 2; otherwise keep 1 |
-| `innodb_doublewrite` | ON | a recovery question. With it off, a torn page is unrecoverable. No measured gain here, so keep it on |
-| `innodb_io_capacity` | 10000 | a disk question. 10000 suits SSD. On a spinning disk or a slow virtual disk, a lower value is correct. `200` from old guides is 50 times smaller |
-| `innodb_log_buffer_size` | 64 MB | raise it only if one transaction writes many MB (bulk load, large blob). Old guides say 16 MB, which makes it smaller |
-| `innodb_redo_log_capacity` | 100 MB | raise it if your writes arrive in large bursts. 4 GB gave no change bigger than the run-to-run difference on our host |
-| `tmp_table_size`, `max_heap_table_size` | 16 MB | raise them **on the session** that runs a big `GROUP BY` or sort. A global raise costs memory for every session, and gave no gain here |
-| `temptable_max_ram` | 1 GB | a memory question: how large do your in-memory temp tables get, and how much RAM can you give them |
-| `innodb_buffer_pool_instances` | 0 (auto) | it only matters when the pool is large. At 2 GB, two instances made no difference. Set 4-8 when the pool is 8 GB or more |
-| `innodb_adaptive_hash_index` | OFF | test it **only** if your workload is mostly reads. MariaDB and MySQL both ship it off for write-heavy work |
+| `innodb_buffer_pool_size` | 128 MB | always size it to your hot data; this is the one clear change |
+| `innodb_buffer_pool_instances` | auto (1 when the pool is 1 GiB or less) | set 4-8 when the pool is 8 GB or more |
+| `innodb_buffer_pool_chunk_size` | 128 MB | leave it |
+| `innodb_log_buffer_size` | 64 MB | only if `Innodb_log_waits` grows |
+| `innodb_redo_log_capacity` | 100 MB | only if writes arrive in large bursts |
+| `temptable_max_ram` | 3% of RAM, kept in the 1-4 GB range | only if big reports spill to disk |
+| `temptable_max_mmap` | 1 GB | leave it |
+
+**Memory for each session (multiply by the number of connections):**
+
+| Setting | Default in 8.4 | When to change |
+|---|---|---|
+| `join_buffer_size` | 256 KB | set it on the one session that runs a big join, not globally |
+| `sort_buffer_size` | 256 KB | set it on the one session that runs a big sort, not globally |
+| `read_buffer_size` | 128 KB | only when a sequential scan shows up in the profile |
+| `read_rnd_buffer_size` | 256 KB | leave it for InnoDB work |
+| `tmp_table_size` | 16 MB | raise it on the session that runs a big `GROUP BY` |
+| `max_heap_table_size` | 16 MB | keep it equal to `tmp_table_size` |
+| `max_allowed_packet` | 64 MB | raise it when the error log says the packet is too large |
+| `net_buffer_length` | 16 KB | leave it |
+| `binlog_cache_size` | 32 KB | raise it for big transactions on a server with a binary log |
+
+**Disk and flushing:**
+
+| Setting | Default in 8.4 | When to change |
+|---|---|---|
+| `innodb_flush_method` | `O_DIRECT` if supported, else `fsync` | already right; no line to add |
+| `innodb_io_capacity` | 10000 | lower it on a slow disk; 10000 suits SSD |
+| `innodb_io_capacity_max` | 2 x `innodb_io_capacity` | leave it |
+| `innodb_flush_neighbors` | 0 | leave it (0 suits SSD) |
+| `innodb_max_dirty_pages_pct` | 90 | leave it |
+| `innodb_max_dirty_pages_pct_lwm` | 10 | leave it |
+| `innodb_lru_scan_depth` | 1024 | leave it |
+| `innodb_change_buffering` | `none` (changed in 8.4) | leave it |
+| `innodb_change_buffer_max_size` | 25 | raise it for heavy insert/update on secondary indexes |
+| `innodb_read_io_threads` | logical CPUs / 2, minimum 4 | leave it |
+| `innodb_write_io_threads` | 4 | raise it for heavy writes on a fast disk |
+| `innodb_parallel_read_threads` | logical CPUs / 8, minimum 4 | raise it for big scans |
+| `innodb_log_writer_threads` | ON | leave it on a busy server |
+
+**Safety, not speed (change only for a benchmark, never for live data):**
+
+| Setting | Default in 8.4 | When to change |
+|---|---|---|
+| `innodb_flush_log_at_trx_commit` | 1 | keep 1 unless you accept losing one second of commits |
+| `innodb_doublewrite` | ON (also `DETECT_ONLY` is possible) | keep it on |
+| `sync_binlog` | 1 | keep 1 |
+| `log_bin` | ON | keep it on unless you do not need recovery or a replica |
+| `innodb_lock_wait_timeout` | 50 s | a behavior setting, not a speed setting |
+
+**Connections and open tables:**
+
+| Setting | Default in 8.4 | When to change |
+|---|---|---|
+| `max_connections` | 151 | raise it when `Max_used_connections` reaches it |
+| `back_log` | auto | leave it |
+| `thread_cache_size` | auto | leave it |
+| `table_open_cache` | 4000 (autosized at startup) | raise it when `Table_open_cache_misses` grows |
+| `table_definition_cache` | auto, capped at 2000 | raise it on a server with many tables |
+| `open_files_limit` | auto | raise it at the OS level when the table cache grows |
+| `wait_timeout` | 28800 s | lower it to free idle sessions |
+
+**Query plans and temporary tables:**
+
+| Setting | Default in 8.4 | When to change |
+|---|---|---|
+| `eq_range_index_dive_limit` | 200 | leave it; 0 forces an index dive for every value |
+| `range_optimizer_max_mem_size` | 8 MB | raise it for a query with many range conditions |
+| `internal_tmp_mem_storage_engine` | `TempTable` | leave it |
+| `group_concat_max_len` | 1024 bytes | raise it for a long `GROUP_CONCAT` |
+| `innodb_stats_persistent` | ON | leave it |
+| `optimizer_switch` | default set | change one flag at a time, with a test |
+
+**Turn these on before the test, not after:**
+
+| Setting | Default in 8.4 | What to do |
+|---|---|---|
+| `slow_query_log` | OFF | turn it on before the test |
+| `long_query_time` | 10 s | lower it to 1 s for the test |
+| `log_queries_not_using_indexes` | OFF | turn it on for a short test only |
+| `performance_schema` | ON | keep it on; it is the cheapest way to see slow statements |
 
 ### Do not copy these lines from an old guide
 
@@ -169,7 +293,7 @@ Everything else the build already does the way we would set it:
 | Buffer pool size | `innodb_buffer_pool_size` | the same name |
 | Buffer pool instances | `innodb_buffer_pool_instances` | **not available** (the build has no such option) |
 | Redo log size | `innodb_redo_log_capacity` | `innodb_log_file_size` (default 96 MB) |
-| In-memory temp table limit | `temptable_max_ram` (1 GB) | `tmp_memory_table_size` (16 MB) |
+| In-memory temp table limit | `temptable_max_ram` (3% of RAM) | `tmp_memory_table_size` (16 MB) |
 | Temp table size | `tmp_table_size`, `max_heap_table_size` | the same names |
 | Binary log | on by default | **off** by default |
 | Default `innodb_io_capacity` | 10000 | **200** |
