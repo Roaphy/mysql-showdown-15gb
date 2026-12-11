@@ -29,8 +29,7 @@ value is only the least bad.
 
 | | MySQL Community | Percona Server | MariaDB Server |
 |---|---|---|---|
-| Version tested | **8.4.13** | **8.4.13-13** | **11.4.13** |
-| Install on Rocky 9 | tarball | el9 RPM | tarball + `libxcrypt-compat` |
+| Version tested | **8.4.13** (tarball) | **8.4.13-13** (el9 RPM) | **11.4.13** (tarball + `libxcrypt-compat`) |
 | `ticket` (ops/s) | 20.9 | **24.9** | 8.4 |
 | `payment` (ops/s) | 0.6 | 0.7 | **1.0** |
 | `log` (ops/s) | **0.8** | 0.7 | **0.8** |
