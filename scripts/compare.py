@@ -26,9 +26,14 @@ def load(engine):
 
 
 def main():
+    # reports/params/ holds the parameter sweeps, one folder per engine and run.
+    # It is not an engine, and a folder with no scenario JSON is not one either.
     engines = sorted(
         name for name in os.listdir(REPORTS)
-        if os.path.isdir(os.path.join(REPORTS, name)) and name != "__pycache__"
+        if os.path.isdir(os.path.join(REPORTS, name))
+        and name not in ("__pycache__", "params")
+        and any(os.path.exists(os.path.join(REPORTS, name, s + ".json"))
+                for s in SCENARIOS)
     )
     if not engines:
         sys.exit("no report folders in reports/")
