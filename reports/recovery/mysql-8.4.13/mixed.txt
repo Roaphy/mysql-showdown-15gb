@@ -1,0 +1,32 @@
+mysql 8.4.13   database stressdb
+scenario mixed   workers 16   duration 2m0s
+
+                    operation  count  errors  ops/s          p50          p95          p99max
+     payment_create_with_json      5       0    0.0    2234.06ms    3944.89ms    3944.89ms15072.06ms
+  payment_json_lookup_indexed      5       0    0.0    1549.56ms    2000.44ms    2000.44ms3434.17ms
+       payment_json_path_scan      1       1    0.0  120000.23ms  120000.23ms  120000.23ms120000.23ms
+    payment_idempotent_replay      3       0    0.0     596.90ms     596.90ms     596.90ms811.75ms
+            payment_refund_tx      1       0    0.0      14.25ms      14.25ms      14.25ms14.25ms
+    payment_settlement_report      2       0    0.0   56672.22ms   56672.22ms   56672.22ms75850.24ms
+    payment_json_table_splits      2       2    0.0  120000.83ms  120000.83ms  120000.83ms120001.20ms
+          log_batch_insert_50     10       0    0.0    1931.23ms    3896.37ms    3896.37ms4375.19ms
+            log_recent_errors      6       0    0.0      14.25ms      32.66ms      32.66ms255.64ms
+       log_count_by_level_day      1       1    0.0  120000.52ms  120000.52ms  120000.52ms120000.52ms
+             log_trace_prefix      2       0    0.0      46.80ms      46.80ms      46.80ms275.45ms
+         log_retention_delete      2       0    0.0   61510.20ms   61510.20ms   61510.20ms95903.03ms
+            dwh_bulk_load_200      5       0    0.0   21100.54ms   25242.49ms   25242.49ms35748.79ms
+         dwh_star_join_report      5       5    0.0  120015.71ms  120022.78ms  120022.78ms120024.11ms
+            dwh_rollup_report      1       1    0.0  120001.52ms  120001.52ms  120001.52ms120001.52ms
+           dwh_window_ranking      4       4    0.0  120001.85ms  120002.65ms  120002.65ms120022.42ms
+        dwh_aggregate_refresh      4       0    0.0   24466.37ms   24874.14ms   24874.14ms54003.83ms
+                  ticket_open      2       0    0.0     840.46ms     840.46ms     840.46ms845.05ms
+      ticket_list_agent_queue     13       0    0.1   19270.12ms   29963.43ms   29963.43ms30931.73ms
+               ticket_comment      6       0    0.0     890.58ms    1537.43ms    1537.43ms5302.28ms
+                 ticket_close      7       0    0.0    1064.05ms    3958.44ms    3958.44ms4788.87ms
+       ticket_fulltext_search      1       0    0.0    3093.59ms    3093.59ms    3093.59ms3093.59ms
+            ticket_sla_report      0       0    0.0       0.00ms       0.00ms       0.00ms0.00ms
+
+total 88 operations in 238.9s = 0.4 ops/s, 14 errors
+  error x14: context deadline exceeded
+
+wrote reports/recovery/mysql-8.4.13/mixed.json

@@ -1,0 +1,243 @@
+{
+  "scenario": "mixed",
+  "workers": 16,
+  "duration_seconds": 238.914175447,
+  "total_ops": 88,
+  "total_errors": 14,
+  "ops_per_second": 0.3683331047032061,
+  "ops": [
+    {
+      "name": "payment_create_with_json",
+      "count": 5,
+      "errors": 0,
+      "ops_per_second": 0.020928017312682165,
+      "p50_ms": 2234.06,
+      "p95_ms": 3944.89,
+      "p99_ms": 3944.89,
+      "max_ms": 15072.06
+    },
+    {
+      "name": "payment_json_lookup_indexed",
+      "count": 5,
+      "errors": 0,
+      "ops_per_second": 0.020928017312682165,
+      "p50_ms": 1549.56,
+      "p95_ms": 2000.44,
+      "p99_ms": 2000.44,
+      "max_ms": 3434.17
+    },
+    {
+      "name": "payment_json_path_scan",
+      "count": 1,
+      "errors": 1,
+      "ops_per_second": 0.004185603462536433,
+      "p50_ms": 120000.23,
+      "p95_ms": 120000.23,
+      "p99_ms": 120000.23,
+      "max_ms": 120000.23
+    },
+    {
+      "name": "payment_idempotent_replay",
+      "count": 3,
+      "errors": 0,
+      "ops_per_second": 0.012556810387609299,
+      "p50_ms": 596.9,
+      "p95_ms": 596.9,
+      "p99_ms": 596.9,
+      "max_ms": 811.75
+    },
+    {
+      "name": "payment_refund_tx",
+      "count": 1,
+      "errors": 0,
+      "ops_per_second": 0.004185603462536433,
+      "p50_ms": 14.25,
+      "p95_ms": 14.25,
+      "p99_ms": 14.25,
+      "max_ms": 14.25
+    },
+    {
+      "name": "payment_settlement_report",
+      "count": 2,
+      "errors": 0,
+      "ops_per_second": 0.008371206925072866,
+      "p50_ms": 56672.22,
+      "p95_ms": 56672.22,
+      "p99_ms": 56672.22,
+      "max_ms": 75850.24
+    },
+    {
+      "name": "payment_json_table_splits",
+      "count": 2,
+      "errors": 2,
+      "ops_per_second": 0.008371206925072866,
+      "p50_ms": 120000.83,
+      "p95_ms": 120000.83,
+      "p99_ms": 120000.83,
+      "max_ms": 120001.2
+    },
+    {
+      "name": "log_batch_insert_50",
+      "count": 10,
+      "errors": 0,
+      "ops_per_second": 0.04185603462536433,
+      "p50_ms": 1931.23,
+      "p95_ms": 3896.37,
+      "p99_ms": 3896.37,
+      "max_ms": 4375.19
+    },
+    {
+      "name": "log_recent_errors",
+      "count": 6,
+      "errors": 0,
+      "ops_per_second": 0.025113620775218597,
+      "p50_ms": 14.25,
+      "p95_ms": 32.66,
+      "p99_ms": 32.66,
+      "max_ms": 255.64
+    },
+    {
+      "name": "log_count_by_level_day",
+      "count": 1,
+      "errors": 1,
+      "ops_per_second": 0.004185603462536433,
+      "p50_ms": 120000.52,
+      "p95_ms": 120000.52,
+      "p99_ms": 120000.52,
+      "max_ms": 120000.52
+    },
+    {
+      "name": "log_trace_prefix",
+      "count": 2,
+      "errors": 0,
+      "ops_per_second": 0.008371206925072866,
+      "p50_ms": 46.8,
+      "p95_ms": 46.8,
+      "p99_ms": 46.8,
+      "max_ms": 275.45
+    },
+    {
+      "name": "log_retention_delete",
+      "count": 2,
+      "errors": 0,
+      "ops_per_second": 0.008371206925072866,
+      "p50_ms": 61510.2,
+      "p95_ms": 61510.2,
+      "p99_ms": 61510.2,
+      "max_ms": 95903.03
+    },
+    {
+      "name": "dwh_bulk_load_200",
+      "count": 5,
+      "errors": 0,
+      "ops_per_second": 0.020928017312682165,
+      "p50_ms": 21100.54,
+      "p95_ms": 25242.49,
+      "p99_ms": 25242.49,
+      "max_ms": 35748.79
+    },
+    {
+      "name": "dwh_star_join_report",
+      "count": 5,
+      "errors": 5,
+      "ops_per_second": 0.020928017312682165,
+      "p50_ms": 120015.71,
+      "p95_ms": 120022.78,
+      "p99_ms": 120022.78,
+      "max_ms": 120024.11
+    },
+    {
+      "name": "dwh_rollup_report",
+      "count": 1,
+      "errors": 1,
+      "ops_per_second": 0.004185603462536433,
+      "p50_ms": 120001.52,
+      "p95_ms": 120001.52,
+      "p99_ms": 120001.52,
+      "max_ms": 120001.52
+    },
+    {
+      "name": "dwh_window_ranking",
+      "count": 4,
+      "errors": 4,
+      "ops_per_second": 0.016742413850145733,
+      "p50_ms": 120001.85,
+      "p95_ms": 120002.65,
+      "p99_ms": 120002.65,
+      "max_ms": 120022.42
+    },
+    {
+      "name": "dwh_aggregate_refresh",
+      "count": 4,
+      "errors": 0,
+      "ops_per_second": 0.016742413850145733,
+      "p50_ms": 24466.37,
+      "p95_ms": 24874.14,
+      "p99_ms": 24874.14,
+      "max_ms": 54003.83
+    },
+    {
+      "name": "ticket_open",
+      "count": 2,
+      "errors": 0,
+      "ops_per_second": 0.008371206925072866,
+      "p50_ms": 840.46,
+      "p95_ms": 840.46,
+      "p99_ms": 840.46,
+      "max_ms": 845.05
+    },
+    {
+      "name": "ticket_list_agent_queue",
+      "count": 13,
+      "errors": 0,
+      "ops_per_second": 0.05441284501297363,
+      "p50_ms": 19270.12,
+      "p95_ms": 29963.43,
+      "p99_ms": 29963.43,
+      "max_ms": 30931.73
+    },
+    {
+      "name": "ticket_comment",
+      "count": 6,
+      "errors": 0,
+      "ops_per_second": 0.025113620775218597,
+      "p50_ms": 890.58,
+      "p95_ms": 1537.43,
+      "p99_ms": 1537.43,
+      "max_ms": 5302.28
+    },
+    {
+      "name": "ticket_close",
+      "count": 7,
+      "errors": 0,
+      "ops_per_second": 0.02929922423775503,
+      "p50_ms": 1064.05,
+      "p95_ms": 3958.44,
+      "p99_ms": 3958.44,
+      "max_ms": 4788.87
+    },
+    {
+      "name": "ticket_fulltext_search",
+      "count": 1,
+      "errors": 0,
+      "ops_per_second": 0.004185603462536433,
+      "p50_ms": 3093.59,
+      "p95_ms": 3093.59,
+      "p99_ms": 3093.59,
+      "max_ms": 3093.59
+    },
+    {
+      "name": "ticket_sla_report",
+      "count": 0,
+      "errors": 0,
+      "ops_per_second": 0,
+      "p50_ms": 0,
+      "p95_ms": 0,
+      "p99_ms": 0,
+      "max_ms": 0
+    }
+  ],
+  "error_samples": {
+    "context deadline exceeded": 14
+  }
+}

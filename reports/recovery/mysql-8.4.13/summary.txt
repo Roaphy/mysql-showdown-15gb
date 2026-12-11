@@ -1,0 +1,5 @@
+engine: mysql-8.4.13
+date: Fri Dec 11 09:50:45 AM UTC 2026
+idle p50: 28 ms
+loaded p50: 62 ms
+recovery: 1.2 s (5 probes in a row inside 2x idle)

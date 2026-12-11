@@ -35,8 +35,8 @@ level the best engine reached here?
 | p50 of a point write, 16 workers | **at most 10.4 ms** | 13.9 | **10.4, pass** | 13.7 | only Percona passes |
 | Error rate, whole run | **at most 0.10%** | 0.15% | 0.14% | **0.10%, pass** | only MariaDB passes |
 | Error rate, point operations | **0%** | 0 | 0 | 0 | pass on all three |
-| Throughput headroom, 16 to 32 workers | **at least 2.0x** | not tested | not tested | **0.8x** | **fails.** Doubling the workers lowered the throughput from 10.1 to 7.7 ops/s |
-| Recovery after the load stops | **under 5 s** | not tested | not tested | **3.9 s and 4.5 s** | **pass** |
+| Throughput headroom, 16 to 32 workers | **at least 2.0x** | **1.2x, fails** | running | **0.8x, fails** | no engine reaches 2.0x on this host. MySQL gains 1.2x and doubles its p95, MariaDB gets slower |
+| Recovery after the load stops | **under 5 s** | **1.2 s to 93.1 s, unstable** | running | **3.9 s and 4.5 s, pass** | only MariaDB gives a number you can plan with |
 | Durability of a commit | **must be 1** | 1 | 1 | 1 | pass on all three, and 1 is the default of each |
 
 How to read it:
@@ -51,31 +51,42 @@ How to read it:
 - The whole-run totals (45.7, 51.7 and 71.7 ops/s) are higher than the ticket
   numbers because the `lock` scenario alone does 600-1,100 tiny operations per
   second. Use the ticket column for a capacity discussion.
-- The headroom and recovery rows were measured on MariaDB only. The MySQL and
-  Percona installs were removed before these two tests were written. Run the two
-  scripts below on the engine you plan to use before you trust the row.
+- The headroom and recovery rows are measured on MariaDB and MySQL. Percona is
+  running the same two tests on a fresh 15 GB load while this page is written.
+  Run the two scripts below on the engine you plan to use before you trust a row.
 
 ## Headroom: where the engine stops scaling
 
 `scripts/ramp-test.sh` raises the worker count step by step and stops when a step
-reports errors or when its p95 doubles. One run, MariaDB 11.4.13, `ticket`, 60 s
-per step:
+reports errors or when its p95 doubles. `ticket`, 60 s per step, two engines so
+far:
 
-| Workers | ops | ops/s | p50 | p95 | errors | verdict |
-|---:|---:|---:|---:|---:|---:|---|
-| 4 | 392 | 6.2 | 3,928 ms | 4,335 ms | 0 | clean |
-| 8 | 603 | 9.5 | 7,734 ms | 9,211 ms | 0 | p95 doubled |
-| 16 | 663 | **10.1** | 14,965 ms | 18,938 ms | 0 | p95 doubled |
-| 32 | 551 | 7.7 | 32,998 ms | 45,912 ms | 0 | p95 doubled |
+| Workers | MariaDB ops/s | MariaDB p95 | MySQL ops/s | MySQL p95 |
+|---:|---:|---:|---:|---:|
+| 4 | 6.2 | 4,335 ms | 3.6 | 23,976 ms |
+| 8 | 9.5 | 9,211 ms | 4.8 | 26,302 ms |
+| 16 | **10.1** | 18,938 ms | 5.3 | 53,843 ms |
+| 32 | 7.7 | 45,912 ms | **6.4** | 99,129 ms |
 
-**Reading: the peak is 16 workers, and 32 is slower.** Throughput headroom is
-`7.7 / 10.1 = 0.8x`, and the p95 at 32 workers is 2.4x the p95 at 16. On this
-host the engine is already at its knee at the 16 workers used by the battery.
-That fails a 2.0x headroom target, and it is the finding a capacity plan needs.
+No errors appeared at any step on either engine, so the break here is a **latency
+break**, not a failure.
 
-No errors appeared at any step, so the break here is a **latency and throughput
-break**, not a failure. On a host with more than 4 vCPU, start the ramp at 16 and
-add steps of 32, 64 and 128.
+- **MariaDB peaks at 16 workers.** Throughput headroom is `7.7 / 10.1 = 0.8x`:
+doubling the workers made it slower, and the p95 rose 2.4x.
+- **MySQL still gains a little at 32 workers,** from 5.3 to 6.4 ops/s. That is a
+headroom of `6.4 / 5.3 = 1.2x`, with a p95 of 99 s. Both fail a 2.0x target.
+
+**MySQL is slower here than in the battery table, and one report explains it.**
+In this run `ticket_sla_report` took 53 s (`p50`), against 6.4 s in the committed
+battery on the same 19.44 GB data and the same indexes. The point operations did
+not change (`ticket_open` 9 ms here, 14 ms there). `EXPLAIN` shows the optimizer
+reading `idx_assignee_status` for all 2.96M rows and sorting them, and forcing
+`idx_created` did not help: 56 s for one run on a cold buffer pool. So the drop is
+in row fetches from disk, not in the point path, and it is the reason the MySQL
+row is lower than the battery promises.
+
+On a host with more than 4 vCPU, start the ramp at 16 and add steps of 32, 64 and
+128.
 
 ## Recovery after the load
 
@@ -83,19 +94,26 @@ add steps of 32, 64 and 128.
 no load, the same probe under a `mixed` load, and how long the probe takes to get
 back to twice the idle value after the load stops. Fixed at 5 probes in a row.
 
-| Run | Idle p50 | Loaded p50 | Recovery |
-|---|---:|---:|---:|
-| 1 | 23 ms | 33 ms | **4.5 s** |
-| 2 | 28 ms | 67 ms | **3.9 s** |
+| Engine | Run | Idle p50 | Loaded p50 | Recovery |
+|---|---|---:|---:|---:|
+| MariaDB 11.4.13 | 1 | 23 ms | 33 ms | **4.5 s** |
+| MariaDB 11.4.13 | 2 | 28 ms | 67 ms | **3.9 s** |
+| MySQL 8.4.13 | 1 | 20 ms | 44 ms | **93.1 s** |
+| MySQL 8.4.13 | 2 | 28 ms | 62 ms | **1.2 s** |
 
-The two runs agree inside half a second, so the result is stable. Recovery here
-means "the server answers a trivial query at normal speed again", not "every
-queued report is finished": the reports that ran past the client cap keep running
-after the load ends.
+**MariaDB is stable at 4 s. MySQL is not stable at all: 93 s and then 1.2 s.**
+The probe only asks whether the server answers a trivial query at normal speed,
+so the 93 s run means a report was still holding the disk after the client gave
+up, and the 1.2 s run means it was not. Read the MySQL row as "1 to 93 s, depends
+on what was still running", not as a number you can plan with. The MariaDB runs
+agree inside half a second.
+
+Recovery here means "the server answers a trivial query at normal speed again",
+not "every queued report is finished".
 
 ```bash
-./scripts/ramp-test.sh  mariadb-11.4.13 "4 8 16 32" 60 ticket
-./scripts/recovery-test.sh mariadb-11.4.13 16 120
+./scripts/ramp-test.sh      <engine> "4 8 16 32" 60 ticket
+./scripts/recovery-test.sh  <engine> 16 120
 ```
 
 Sources for the durability row (`innodb_flush_log_at_trx_commit=1` is required
