@@ -31,14 +31,38 @@ value is only the least bad.
 |---|---|---|---|
 | Version tested | **8.4.13** | **8.4.13-13** | **11.4.13** |
 | Install on Rocky 9 | tarball | el9 RPM | tarball + `libxcrypt-compat` |
-| ticket (ops/s) | 20.9 | **24.9** | 8.4 |
-| payment (ops/s) | 0.6 | 0.7 | **1.0** |
-| log (ops/s) | **0.8** | 0.7 | **0.8** |
-| dwh (ops/s) | **0.2** | 0.1 | **0.2** |
-| mixed (ops/s) | 0.3 | **0.5** | 0.3 |
-| lock loop (ops/s) | 612.7 | 670.4 | **952.7** |
-| analytics (ops/s) | 0.2 | **0.3** | **0.3** |
+| `ticket` (ops/s) | 20.9 | **24.9** | 8.4 |
+| `payment` (ops/s) | 0.6 | 0.7 | **1.0** |
+| `log` (ops/s) | **0.8** | 0.7 | **0.8** |
+| `dwh` (ops/s) | **0.2** | 0.1 | **0.2** |
+| `mixed` (ops/s) | 0.3 | **0.5** | 0.3 |
+| `lock` deadlock loop (cycles/s) | 612.7 | 670.4 | **952.7** |
+| `analytics` report plus writes (ops/s) | 0.2 | **0.3** | **0.3** |
 | Client timeouts, whole run | 59 | 56 | 60 |
+
+### What each scenario is
+
+One "operation" is not the same amount of work in each row. Compare a row across
+the three engines. Do not compare one row with another row.
+
+| Scenario | What the client sends | Workload type | JSON |
+|---|---|---|---|
+| `ticket` | open a ticket, read an agent queue, add a comment, close a ticket, full text search, SLA report | **OLTP**: short writes and reads, plus one report | the `tags` column |
+| `payment` | create a payment with a JSON body, read it through an indexed JSON column, scan a JSON path with no index, replay an idempotency key, refund in one transaction, settlement report, split the JSON array with `JSON_TABLE` | **OLTP with JSON**: short transactions, plus two reports | yes, this scenario exists for JSON |
+| `log` | insert 50 lines in one statement, read recent errors, count by level, search a trace id by prefix, delete old lines | write-heavy **OLTP** on a partitioned table | the `ctx` column |
+| `dwh` | load 200 fact rows, star join, `ROLLUP`, window ranking, refresh the daily table | **OLAP only**: warehouse queries, no application writes | no |
+| `mixed` | 30% `ticket`, 30% `payment`, 20% `log`, 20% `dwh` | **mixed**: mostly OLTP, with a warehouse share | as above |
+| `analytics` | 50% `dwh`, 30% `payment`, 20% `log` | **OLAP under OLTP traffic**: a heavy report while writes keep arriving. It answers one question: does a report starve the write path | as above |
+| `lock` | two workers update the same two ticket rows in opposite order, so they deadlock on purpose | **contention test**, not a business workload | no |
+
+`dwh` and `analytics` are not the same test. `dwh` is the warehouse alone, with
+no application writes. `analytics` mixes the same warehouse operations with live
+payment and log traffic, so its rate is lower by design.
+
+`lock` is not a capacity number. Each operation is two single-row updates on the
+same two rows, so the engine only hands locks from one worker to the next. 613 to
+953 cycles per second and a p50 of 16 ms say how fast that handover is. They say
+nothing about how many users the server can serve.
 
 **How to read this table.** The differences that matter are on the reports, not
 on the fast path: no engine wins on a single-row write or read. Three findings
@@ -90,13 +114,9 @@ What the runs showed:
 | Logs | `l_events` (range partitioned by day) | 40M lines | batch insert of 50, recent errors, count by level, trace prefix search, retention delete | append-heavy writes, partitions, time range scans |
 | Data warehouse | `f_sales`, `d_customer`, `d_product`, `d_date`, `f_sales_daily` | 20M facts, 1M customers, 200k products | star join report, ROLLUP, window ranking, aggregate refresh with upsert | large scans, joins, temp tables, `ON DUPLICATE KEY UPDATE` |
 
-Extra scenarios:
-
-- `mixed` — production mix: 30% ticketing, 30% payments, 20% logs, 20% warehouse.
-- `analytics` — one heavy warehouse report against a stream of writes, to show
-  whether reporting starves the transactional path.
-- `lock` — two workers update the same two rows in opposite order and deadlock on
-  purpose. A deadlock (error 1213) is the expected result, not a failure.
+Three more scenarios combine the four above: `mixed`, `analytics` and `lock`.
+The table at the top of the page says what each one sends. In `lock`, a deadlock
+(error 1213) is the expected result, not a failure.
 
 ### Portable SQL for three engines
 
