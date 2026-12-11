@@ -1,0 +1,5 @@
+workers	ops	ops_per_second	p50	p95	errors	verdict
+4	392	6.2	3927.8	4335.0	0	clean
+8	603	9.5	7733.6	9210.7	0	p95 doubled
+16	663	10.1	14965.2	18938.0	0	p95 doubled
+32	551	7.7	32997.6	45912.2	0	p95 doubled

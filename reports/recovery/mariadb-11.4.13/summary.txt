@@ -1,0 +1,5 @@
+engine: mariadb-11.4.13
+date: Fri Dec 11 08:32:26 AM UTC 2026
+idle p50: 28 ms
+loaded p50: 67 ms
+recovery: 3.9 s (5 probes in a row inside 2x idle)

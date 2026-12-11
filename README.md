@@ -291,8 +291,11 @@ scripts/engine-test.sh  run all seven scenarios into reports/<name>/
 scripts/compare.py      read every report folder, write RESULTS.md
 scripts/param-sweep.sh  restart with one parameter overlay, run the short battery
 scripts/param-compare.py  delta table of a sweep against its baseline
+scripts/ramp-test.sh    raise the worker count step by step until the engine breaks
+scripts/recovery-test.sh  time from the end of the load back to idle latency
 config/params/<engine>/ base.cnf, one overlay per config, sweep.tsv with defaults
-reports/                one folder per engine, and reports/params/ per config
+reports/                one folder per engine, reports/params/ per config, and
+                        reports/ramp/ and reports/recovery/ for the two new tests
 ```
 
 ## Safety
