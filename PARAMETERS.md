@@ -25,7 +25,7 @@ same on every setting we checked, and the same `/etc/my.cnf` runs on both.
 
 | Setting | Value | Why |
 |---|---|---|
-| `innodb_buffer_pool_size` | 50-70% of RAM on a dedicated host (4 GB on our 7.5 GB VM) | the default is **128 MB**, which cannot hold any part of a 15 GB working set. This is the one default that is clearly too small |
+| `innodb_buffer_pool_size` | 50-70% of RAM on a dedicated host (4 GB on our 7.5 GB VM) | the default is **128 MB**, which cannot hold any part of a 15 GB working set. This is the one default that is clearly too small. Decide the size from your hot data: run `SHOW GLOBAL STATUS LIKE 'Innodb_buffer_pool_reads';` against `...read_requests` after a day. Many disk reads mean the pool is too small |
 | `innodb_flush_method` | `O_DIRECT` | it stops MySQL and the OS from caching the same pages twice. Some hosts already choose it; check before you set it (below) |
 
 ```bash
@@ -40,20 +40,36 @@ and the stress test did not show a gain from either:
 - `innodb_doublewrite=OFF`: a torn page becomes unrecoverable. It was 40%
   slower on ticketing in our runs.
 
-### Leave these at the default
+### How to decide, in three questions
 
-| Setting | Default in 8.4 | Why leave it |
+Before you add any line to `my.cnf`, answer these:
+
+1. **Is the default already the value I would set?** Run
+   `mysqld --no-defaults --verbose --help | grep '^innodb-'` on your build. If the
+   default is the value you had in mind, the line changes nothing and cannot speed
+   anything up.
+2. **Did my own run show a win bigger than the noise?** On this host the same
+   config moved 20-40% between runs. A 10% difference is not a result.
+3. **What does the change cost?** Memory, safety (lost commits, torn pages), or a
+   longer crash recovery. A speed win that risks data is not a tuning choice.
+
+### Check these before you touch them
+
+These settings are **not** "leave it forever". Each one depends on your host or
+your data. The third column says what to look at, and where to look.
+
+| Setting | Default in 8.4 | How you decide |
 |---|---|---|
-| `innodb_flush_log_at_trx_commit` | 1 | full ACID. Any other value can lose committed data |
-| `innodb_doublewrite` | ON | a torn page is unrecoverable without it |
-| `innodb_adaptive_hash_index` | OFF | the manual recommends keeping it off for write-heavy work |
-| `innodb_io_capacity` | 10000 | suits SSD. `200` from old guides is 50 times smaller |
-| `innodb_log_buffer_size` | 64 MB | old guides say 16 MB, which makes it smaller |
-| `innodb_redo_log_capacity` | 100 MB | 4 GB gave nothing above the noise on our host |
-| `tmp_table_size`, `max_heap_table_size` | 16 MB | raising both to 1 GB gave no gain, and it costs memory for every session |
-| `temptable_max_ram` | 1 GB | already the default on MySQL and Percona |
-| `innodb_buffer_pool_instances` | 0 (auto) | 2 instances made no difference at 2 GB |
-| `max_connections` | 151 | 8-32 workers never needed more |
+| `max_connections` | 151 | run `SHOW GLOBAL STATUS LIKE 'Max_used_connections';` and `SHOW VARIABLES LIKE 'max_connections';`. If the first number reaches the second, raise the second. Each connection costs memory. Our 32 workers never came near 151. Our test file sets 300, but no run needed it |
+| `innodb_flush_log_at_trx_commit` | 1 | a business question, not a speed question. Any value above 1 can lose up to one second of committed transactions on a crash. If losing that is acceptable, test 2; otherwise keep 1 |
+| `innodb_doublewrite` | ON | a recovery question. With it off, a torn page is unrecoverable. No measured gain here, so keep it on |
+| `innodb_io_capacity` | 10000 | a disk question. 10000 suits SSD. On a spinning disk or a slow virtual disk, a lower value is correct. `200` from old guides is 50 times smaller |
+| `innodb_log_buffer_size` | 64 MB | raise it only if one transaction writes many MB (bulk load, large blob). Old guides say 16 MB, which makes it smaller |
+| `innodb_redo_log_capacity` | 100 MB | raise it if your writes arrive in large bursts. 4 GB gave nothing above the noise on our host |
+| `tmp_table_size`, `max_heap_table_size` | 16 MB | raise them **on the session** that runs a big `GROUP BY` or sort. A global raise costs memory for every session, and gave no gain here |
+| `temptable_max_ram` | 1 GB | a memory question: how large do your in-memory temp tables get, and how much RAM can you give them |
+| `innodb_buffer_pool_instances` | 0 (auto) | it only matters when the pool is large. At 2 GB, two instances made no difference. Set 4-8 when the pool is 8 GB or more |
+| `innodb_adaptive_hash_index` | OFF | test it **only** if your workload is mostly reads. MariaDB and MySQL both ship it off for write-heavy work |
 
 ### Do not copy these lines from an old guide
 
@@ -105,17 +121,27 @@ section with the MariaDB manual, not the MySQL one.
 
 ### Change this one
 
-| Setting | Value | Why |
+| Setting | Value | How you decide |
 |---|---|---|
-| `innodb_buffer_pool_size` | 50-70% of RAM on a dedicated host | the default is 128 MB, the same as MySQL. This is the only default that is clearly too small |
+| `innodb_buffer_pool_size` | 50-70% of RAM on a dedicated host | the default is 128 MB, the same as MySQL, and it is the only default that is clearly too small. Size it from your hot data: run `SHOW GLOBAL STATUS LIKE 'Innodb_buffer_pool_reads';` next to `...read_requests` after a day of work. Many disk reads mean the pool is too small |
 
-Everything else the MariaDB build already does the way we would set it:
+Everything else the build already does the way we would set it:
 
 - `innodb_flush_method` is **O_DIRECT** by default on Linux.
 - `innodb_adaptive_hash_index` is **OFF** by default since 10.5.
 - `innodb_doublewrite` is **ON**.
 - `innodb_flush_log_at_trx_commit` is **1**.
 - `log_bin` is **OFF** until you ask for it, so there is no line to add.
+
+### Check these before you touch them
+
+| Setting | Default in 11.4 | How you decide |
+|---|---|---|
+| `innodb_io_capacity` | **200** | a disk question, and the default is different from MySQL. On SSD, 200 leaves performance unused; raise it. Do not copy MySQL's 10000 without testing |
+| `tmp_memory_table_size` | 16 MB | raise it on the session that runs a big `GROUP BY`, or keep the global value small. It is the MariaDB name for MySQL's `temptable_max_ram` |
+| `tmp_disk_table_size` | unlimited | set a limit if a bad report can fill the disk |
+| `log_bin` | OFF | turn it on if you need a replica or point-in-time recovery. It costs write throughput and disk space |
+| `max_connections` | 151 | the same check as MySQL: compare `Max_used_connections` with `max_connections` |
 
 ### Same idea, different name
 
