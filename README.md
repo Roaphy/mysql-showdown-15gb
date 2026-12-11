@@ -11,7 +11,8 @@ MySQL and MariaDB Server, so you can compare three engines on one host.
 
 The last run used a **15 GB dataset** with about **93 million rows**. See
 [RESULTS.md](RESULTS.md) for the engine numbers and
-[PARAMETERS.md](PARAMETERS.md) for the server-parameter sweep.
+[PARAMETERS.md](PARAMETERS.md) for the settings to change and the ones to leave
+alone, per engine family.
 
 **If you run this on a host, start with [DBA-GUIDE.md](DBA-GUIDE.md).** It has the
 install steps, the time budget, the load order, the pitfalls and a checklist for
@@ -279,7 +280,7 @@ the operation mix decides the numbers:
 ```
 DBA-GUIDE.md            runbook: install, load, run, read, troubleshoot
 RESULTS.md              every engine column, with findings
-PARAMETERS.md           defaults per 8.4.13 build, sweep results, verdicts
+PARAMETERS.md           what to change and what to leave alone, per engine family
 cmd/dbstress/           load generator CLI
 cmd/dbseed/             dataset generator (TSV, fast)
 internal/bench/         worker pool, latency histogram, result type

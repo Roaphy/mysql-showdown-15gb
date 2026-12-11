@@ -269,11 +269,16 @@ order.
 ## 7. Run the parameter sweep
 
 ```bash
-# as root on the database host
+# as root on the database host; use the folder of the engine you installed
 ENGINE_DIR=config/params/mysql-8.4.13 WORKERS=8 SECS=40 OPTO=60s \
     ./scripts/param-sweep.sh
 python3 scripts/param-compare.py mysql-8.4.13
 ```
+
+The same two commands work for `percona-8.4.13` and `mariadb-11.4.13`; only the
+folder name changes. Each engine has its own `config/params/<engine>/` with
+`base.cnf`, one overlay per config and a `sweep.tsv` that lists the official
+default of every value.
 
 - Each `.cnf` in the folder is one config. `base.cnf` is the reference and is not
   run as an overlay.
