@@ -61,7 +61,7 @@ func max(a, b int) int {
 // deadlock on purpose. A deadlock (1213) is the expected answer here.
 func lockContention() bench.Workload {
 	return bench.Workload{
-		Name: "lock",
+		Name: "deadlock",
 		Ops: []bench.Op{
 			{Name: "two_row_update_deadlock", Weight: 100, Fn: twoRowUpdate},
 		},

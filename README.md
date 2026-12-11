@@ -36,7 +36,7 @@ value is only the least bad.
 | `log` (ops/s) | **0.8** | 0.7 | **0.8** |
 | `dwh` (ops/s) | **0.2** | 0.1 | **0.2** |
 | `mixed` (ops/s) | 0.3 | **0.5** | 0.3 |
-| `lock` deadlock loop (cycles/s) | 612.7 | 670.4 | **952.7** |
+| `deadlock` deadlock loop (cycles/s) | 612.7 | 670.4 | **952.7** |
 | `analytics` report plus writes (ops/s) | 0.2 | **0.3** | **0.3** |
 | Client timeouts, whole run | 59 | 56 | 60 |
 
@@ -48,13 +48,13 @@ the headline table at the top of this page.
 
 | Workload type | Scenario(s) in this repo | What to measure (pass/fail) | Key parameters to test & tune (MySQL) |
 |---|---|---|---|
-| Standard & Financial OLTP (normalized + JSON callbacks) | `ticket`, `payment`, `lock` | P95 and P99 latency, TPS, lock wait time, deadlock rate | connection pool size, isolation level, buffer pool size, a stored generated column plus an index on the JSON path, commit durability (`innodb_flush_log_at_trx_commit`) |
+| Standard & Financial OLTP (normalized + JSON callbacks) | `ticket`, `payment`, `deadlock` | P95 and P99 latency, TPS, lock wait time, deadlock rate | connection pool size, isolation level, buffer pool size, a stored generated column plus an index on the JSON path, commit durability (`innodb_flush_log_at_trx_commit`) |
 | Append-Only / Ingestion (time-partitioned + raw JSON) | `log` | sustained rows/s, redo log rate (MB/s), checkpoint stall duration | redo log size (`innodb_redo_log_capacity`), checkpoint intervals, partition granularity, compression |
 | Read-Heavy / Search (FULLTEXT) | part of `ticket` | P99 query time, buffer pool hit ratio, index memory footprint | buffer pool size, FULLTEXT token size (`innodb_ft_min_token_size`), ngram parser |
 | OLAP / Batch Integration (wide tables, bulk load) | `dwh` | total elapsed wall-clock time, temp/disk spill rate, sequential I/O throughput | parallelism (2-4 workers, not 16), sort/hash memory (`tmp_table_size`), summary tables refreshed by upsert |
 | HTAP / Mixed (live OLTP writes + heavy OLAP/JSON scans) | `mixed`, `analytics` | OLTP P99 degradation %, buffer pool eviction rate | resource limits (cgroups), read-replica routing, buffer pool size |
 
-`lock` is not a capacity number: it is two single-row updates on the same two
+`deadlock` is not a capacity number: it is two single-row updates on the same two
 rows, so the engine only hands locks from one worker to the next. 613 to 953
 cycles per second and a p50 of 16 ms say how fast that handover is. They say
 nothing about how many users the server can serve.
@@ -117,8 +117,9 @@ What the runs showed:
 | Data warehouse | `f_sales`, `d_customer`, `d_product`, `d_date`, `f_sales_daily` | 20M facts, 1M customers, 200k products | star join report, ROLLUP, window ranking, aggregate refresh with upsert | large scans, joins, temp tables, `ON DUPLICATE KEY UPDATE` |
 
 Three more scenarios combine the four systems above: `mixed`, `analytics` and
-`lock`. See "The five workload types tested" above for how they map to workload
-types. In `lock`, a deadlock (error 1213) is the expected result, not a failure.
+`deadlock`. See "The five workload types tested" above for how they map to
+workload types. In `deadlock`, a deadlock (error 1213) is the expected result,
+not a failure.
 
 ### Portable SQL for three engines
 
@@ -265,7 +266,7 @@ MariaDB is a different lineage, so compare it as "the MariaDB LTS" and not as
 | Flag | Default | Meaning |
 |---|---|---|
 | `-dsn` | `root@tcp(127.0.0.1:3306)/stressdb?parseTime=true&loc=UTC` | connection string |
-| `-scenario` | `mixed` | `ticket`, `payment`, `log`, `dwh`, `mixed`, `lock`, `analytics`, or `list` |
+| `-scenario` | `mixed` | `ticket`, `payment`, `log`, `dwh`, `mixed`, `deadlock`, `analytics`, or `list` |
 | `-workers` | `16` | concurrent workers |
 | `-duration` | `60s` | run time |
 | `-think` | `0` | maximum pause between operations of one worker |
@@ -280,7 +281,7 @@ the operation mix decides the numbers:
 
 - `payment`, `log`, `ticket`: 16-32 workers.
 - `dwh`, `analytics`: 2-4 workers. More workers only add queue time.
-- `lock`: any count; it is a deadlock probe, not a throughput test.
+- `deadlock`: any count; it is a deadlock probe, not a throughput test.
 
 ---
 
@@ -289,7 +290,7 @@ the operation mix decides the numbers:
 - **ops/s per operation** shows which part of the system saturates first.
 - **p99** is the latency your slowest users see. A p99 far above p50 means lock
   waits, scans or disk stalls.
-- **errors** should be zero except in `lock` (deadlocks are the goal) and
+- **errors** should be zero except in `deadlock` (deadlocks are the goal) and
   `payment_idempotent_replay` (error 1062 is caught and counted as success).
 - A scenario that ends with `context deadline exceeded` means single queries
   ran past the client timeout. On a big dataset this is a real finding, not a

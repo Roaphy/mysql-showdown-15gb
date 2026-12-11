@@ -12,7 +12,7 @@ import sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 REPORTS = os.path.join(ROOT, "reports")
-SCENARIOS = ["ticket", "payment", "log", "dwh", "mixed", "lock", "analytics"]
+SCENARIOS = ["ticket", "payment", "log", "dwh", "mixed", "deadlock", "analytics"]
 
 # Written into RESULTS.md so a regenerated page keeps the explanation.
 LEGEND = [

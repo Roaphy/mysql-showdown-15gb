@@ -26,7 +26,7 @@ import (
 func main() {
 	var (
 		dsn      = flag.String("dsn", "root@tcp(127.0.0.1:3306)/stressdb?parseTime=true&loc=UTC", "MySQL DSN")
-		scenario = flag.String("scenario", "mixed", "ticket, payment, log, dwh, mixed, lock, analytics or list")
+		scenario = flag.String("scenario", "mixed", "ticket, payment, log, dwh, mixed, deadlock, analytics or list")
 		workers  = flag.Int("workers", 16, "number of concurrent workers")
 		duration = flag.Duration("duration", 60*time.Second, "run time")
 		think    = flag.Duration("think", 0, "maximum pause between operations of one worker")

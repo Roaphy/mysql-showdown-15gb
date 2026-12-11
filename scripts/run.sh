@@ -11,7 +11,7 @@ WORKERS=${WORKERS:-16}
 SECONDS_PER_RUN=${SECONDS:-60}
 mkdir -p results
 
-for scenario in ticket payment log dwh mixed lock analytics; do
+for scenario in ticket payment log dwh mixed deadlock analytics; do
     echo
     echo "===== $scenario: $WORKERS workers, ${SECONDS_PER_RUN}s ====="
     ./dbstress -dsn "$DSN" -scenario "$scenario" \

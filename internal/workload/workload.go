@@ -26,7 +26,7 @@ const (
 
 // Names lists the scenarios the binary knows.
 func Names() []string {
-	return []string{"ticket", "payment", "log", "dwh", "mixed", "lock", "analytics"}
+	return []string{"ticket", "payment", "log", "dwh", "mixed", "deadlock", "analytics"}
 }
 
 // For returns the workload for a scenario name.

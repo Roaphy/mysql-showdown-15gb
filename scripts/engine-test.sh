@@ -35,7 +35,7 @@ echo "==> system record"
     du -sh /var/lib/mysql /var/lib/mysql-data 2>/dev/null || true
 } > "$OUT/system.txt" 2>&1
 
-for scenario in ticket payment log dwh mixed lock analytics; do
+for scenario in ticket payment log dwh mixed deadlock analytics; do
     echo "===== $scenario ($WORKERS workers, ${SECS}s)"
     ./dbstress -dsn "$DSN" -scenario "$scenario" -workers "$WORKERS" \
         -duration "${SECS}s" -out "$OUT/$scenario.json" | tee "$OUT/$scenario.txt"

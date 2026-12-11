@@ -52,7 +52,7 @@ How to read it:
   server finished those statements after the client gave up, so this is a speed
   statement, not a data-loss one.
 - The whole-run totals (45.7, 51.7 and 71.7 ops/s) are higher than the ticket
-  numbers because the `lock` scenario alone does 600-1,100 tiny operations per
+  numbers because the `deadlock` scenario alone does 600-1,100 tiny operations per
   second. Use the ticket column for a capacity discussion.
 - The headroom and recovery rows were measured on all three engines, each on its
   own fresh 15 GB load. Run the two scripts below on your own hardware before you
@@ -185,7 +185,7 @@ MySQL and Percona runs used the earlier form; the value sent is identical.
 
 ## Summary of the MySQL 8.4.13 run
 
-Rows are the seven scenarios of the `dbstress` client. `lock` is the deadlock
+Rows are the seven scenarios of the `dbstress` client. `deadlock` is the deadlock
 loop, where two workers update the same two rows in opposite order. `analytics`
 is a warehouse report running while payment and log writes continue. README has
 the consolidated table of the five workload types and which scenario implements
@@ -198,7 +198,7 @@ each.
 | log | 133 | 0.8 | 16 | 120001 ms | 120059 ms |
 | dwh | 25 | 0.2 | 16 | 120059 ms | 120059 ms |
 | mixed | 60 | 0.3 | 12 | 120027 ms | 120027 ms |
-| lock | 36777 | 612.7 | 0 | 16 ms | 140 ms |
+| deadlock | 36777 | 612.7 | 0 | 16 ms | 140 ms |
 | analytics | 26 | 0.2 | 15 | 120031 ms | 120032 ms |
 | **all** | **38400** | **45.7** | **59** | - | - |
 
@@ -229,7 +229,7 @@ retention delete takes 31 s and `log_count_by_level_day` runs past 120 s over
 40 million rows.
 
 **5. Row locks scale; deadlocks are cheap.**
-`lock` reached 612.7 deadlock-and-retry cycles per second with p99 140 ms and no
+`deadlock` reached 612.7 deadlock-and-retry cycles per second with p99 140 ms and no
 lost update, so the deadlock path of the engine is not a bottleneck.
 
 ## Recommendations
@@ -269,7 +269,7 @@ fresh load and one reboot between the engines.
 | log | **0.8** | 0.7 | 16 | 16 |
 | dwh | **0.2** | 0.1 | 16 | 14 |
 | mixed | 0.3 | **0.5** | 12 | 16 |
-| lock | 612.7 | **670.4** | 0 | 0 |
+| deadlock | 612.7 | **670.4** | 0 | 0 |
 | analytics | 0.2 | **0.3** | 15 | 14 |
 
 What changed and what did not:
@@ -299,7 +299,7 @@ fresh load and one reboot per engine. MariaDB's dataset was 17.79 GB in tables.
 | log | **0.8** | 0.7 | **0.8** | tie |
 | dwh | **0.2** | 0.1 | **0.2** | tie |
 | mixed | 0.3 | **0.5** | 0.3 | Percona |
-| lock | 612.7 | 670.4 | **952.7** | MariaDB |
+| deadlock | 612.7 | 670.4 | **952.7** | MariaDB |
 | analytics | 0.2 | **0.3** | **0.3** | tie |
 
 Where the difference comes from:

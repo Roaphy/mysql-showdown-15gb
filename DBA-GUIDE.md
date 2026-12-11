@@ -23,7 +23,7 @@ Four mock systems in one database:
 | Data warehouse | star joins, ROLLUP, window functions, upsert of a daily summary |
 
 The five workload types these cover are listed in [README.md](README.md)
-("The five workload types tested"). `mixed`, `analytics` and `lock` combine the
+("The five workload types tested"). `mixed`, `analytics` and `deadlock` combine the
 four systems above.
 
 Every scenario also reports p50, p95, p99 and max latency per operation, plus a
