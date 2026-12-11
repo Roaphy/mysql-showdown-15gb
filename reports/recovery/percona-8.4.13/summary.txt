@@ -1,0 +1,5 @@
+engine: percona
+date: Fri Dec 11 10:54:52 AM UTC 2026
+idle p50: 27 ms
+loaded p50: 72 ms
+recovery: 5.7 s (5 probes in a row inside 2x idle)

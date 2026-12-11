@@ -35,8 +35,8 @@ level the best engine reached here?
 | p50 of a point write, 16 workers | **at most 10.4 ms** | 13.9 | **10.4, pass** | 13.7 | only Percona passes |
 | Error rate, whole run | **at most 0.10%** | 0.15% | 0.14% | **0.10%, pass** | only MariaDB passes |
 | Error rate, point operations | **0%** | 0 | 0 | 0 | pass on all three |
-| Throughput headroom, 16 to 32 workers | **at least 2.0x** | **1.2x, fails** | running | **0.8x, fails** | no engine reaches 2.0x on this host. MySQL gains 1.2x and doubles its p95, MariaDB gets slower |
-| Recovery after the load stops | **under 5 s** | **1.2 s to 93.1 s, unstable** | running | **3.9 s and 4.5 s, pass** | only MariaDB gives a number you can plan with |
+| Throughput headroom, 16 to 32 workers | **at least 2.0x** | **1.2x, fails** | **1.3x, fails** | **0.8x, fails** | no engine reaches 2.0x on this host. MariaDB gets slower, the other two gain 20-30% for a doubled p95 |
+| Recovery after the load stops | **under 5 s** | **1.2 s to 93.1 s, unstable** | **5.7 s to 49.1 s, unstable** | **3.9 s and 4.5 s, pass** | only MariaDB gives a number you can plan with |
 | Durability of a commit | **must be 1** | 1 | 1 | 1 | pass on all three, and 1 is the default of each |
 
 How to read it:
@@ -51,30 +51,45 @@ How to read it:
 - The whole-run totals (45.7, 51.7 and 71.7 ops/s) are higher than the ticket
   numbers because the `lock` scenario alone does 600-1,100 tiny operations per
   second. Use the ticket column for a capacity discussion.
-- The headroom and recovery rows are measured on MariaDB and MySQL. Percona is
-  running the same two tests on a fresh 15 GB load while this page is written.
-  Run the two scripts below on the engine you plan to use before you trust a row.
+- The headroom and recovery rows were measured on all three engines, each on its
+  own fresh 15 GB load. Run the two scripts below on your own hardware before you
+  trust a row: the recovery probe depends on what is still running, and it shows
+  that clearly on Percona and MySQL.
 
 ## Headroom: where the engine stops scaling
 
 `scripts/ramp-test.sh` raises the worker count step by step and stops when a step
-reports errors or when its p95 doubles. `ticket`, 60 s per step, two engines so
-far:
+reports errors or when its p95 doubles. `ticket`, 60 s per step, one fresh 15 GB
+load per engine (19.44 GB on disk for all three):
 
-| Workers | MariaDB ops/s | MariaDB p95 | MySQL ops/s | MySQL p95 |
-|---:|---:|---:|---:|---:|
-| 4 | 6.2 | 4,335 ms | 3.6 | 23,976 ms |
-| 8 | 9.5 | 9,211 ms | 4.8 | 26,302 ms |
-| 16 | **10.1** | 18,938 ms | 5.3 | 53,843 ms |
-| 32 | 7.7 | 45,912 ms | **6.4** | 99,129 ms |
+| Workers | MariaDB ops/s | Percona ops/s | MySQL ops/s |
+|---:|---:|---:|---:|
+| 4 | 6.2 | 4.1 | 3.6 |
+| 8 | 9.5 | 5.0 | 4.8 |
+| 16 | **10.1** | 4.4 | 5.3 |
+| 32 | 7.7 | **5.9** | **6.4** |
 
-No errors appeared at any step on either engine, so the break here is a **latency
-break**, not a failure.
+| Workers | MariaDB p95 | Percona p95 | MySQL p95 |
+|---:|---:|---:|---:|
+| 4 | 4,335 ms | 17,948 ms | 23,976 ms |
+| 8 | 9,211 ms | 28,525 ms | 26,302 ms |
+| 16 | 18,938 ms | 54,044 ms | 53,843 ms |
+| 32 | 45,912 ms | 101,844 ms | 99,129 ms |
 
-- **MariaDB peaks at 16 workers.** Throughput headroom is `7.7 / 10.1 = 0.8x`:
-doubling the workers made it slower, and the p95 rose 2.4x.
-- **MySQL still gains a little at 32 workers,** from 5.3 to 6.4 ops/s. That is a
-headroom of `6.4 / 5.3 = 1.2x`, with a p95 of 99 s. Both fail a 2.0x target.
+No errors appeared at any step on any engine, so the break here is a **latency
+break**, not a failure. Percona and MySQL also read like each other: 4-6 ops/s
+and a report p95 that passes 50 s at 16 workers.
+
+| Engine | Peak workers | ops/s at 16 | ops/s at peak | Throughput headroom |
+|---|---:|---:|---:|---:|
+| MariaDB 11.4.13 | 16 | 10.1 | 10.1 | **0.8x** (32 workers are slower) |
+| Percona 8.4.13-13 | 32 | 4.4 | 5.9 | **1.3x** |
+| MySQL 8.4.13 | 32 | 5.3 | 6.4 | **1.2x** |
+
+**No engine reaches a 2.0x headroom on this host.** MariaDB is already past its
+knee at the 16 workers used by the battery, and the other two gain 20-30% for a
+doubled p95 (99-102 s at 32 workers). A capacity plan on 4 vCPU has to treat 16
+workers as the ceiling, not the midpoint.
 
 **MySQL is slower here than in the battery table, and one report explains it.**
 In this run `ticket_sla_report` took 53 s (`p50`), against 6.4 s in the committed
@@ -98,15 +113,16 @@ back to twice the idle value after the load stops. Fixed at 5 probes in a row.
 |---|---|---:|---:|---:|
 | MariaDB 11.4.13 | 1 | 23 ms | 33 ms | **4.5 s** |
 | MariaDB 11.4.13 | 2 | 28 ms | 67 ms | **3.9 s** |
+| Percona 8.4.13-13 | 1 | 26 ms | 105 ms | **49.1 s** |
+| Percona 8.4.13-13 | 2 | 27 ms | 72 ms | **5.7 s** |
 | MySQL 8.4.13 | 1 | 20 ms | 44 ms | **93.1 s** |
 | MySQL 8.4.13 | 2 | 28 ms | 62 ms | **1.2 s** |
 
-**MariaDB is stable at 4 s. MySQL is not stable at all: 93 s and then 1.2 s.**
-The probe only asks whether the server answers a trivial query at normal speed,
-so the 93 s run means a report was still holding the disk after the client gave
-up, and the 1.2 s run means it was not. Read the MySQL row as "1 to 93 s, depends
-on what was still running", not as a number you can plan with. The MariaDB runs
-agree inside half a second.
+**Only MariaDB gives a repeatable number (4 s).** The other two swing with what
+was still running when the load stopped: Percona 49.1 s then 5.7 s, MySQL 93.1 s
+then 1.2 s. The probe asks only whether the server answers a trivial query at
+normal speed, so a report still holding the disk makes the difference. Read those
+rows as a range, not as a value you can plan with.
 
 Recovery here means "the server answers a trivial query at normal speed again",
 not "every queued report is finished".

@@ -1,0 +1,32 @@
+mysql 8.4.13-13   database stressdb
+scenario mixed   workers 16   duration 2m0s
+
+                    operation  count  errors  ops/s          p50          p95          p99max
+          log_batch_insert_50      3       0    0.0     521.85ms     521.85ms     521.85ms759.79ms
+            log_recent_errors      5       0    0.0      46.04ms      49.84ms      49.84ms53.43ms
+       log_count_by_level_day      0       0    0.0       0.00ms       0.00ms       0.00ms0.00ms
+             log_trace_prefix      2       0    0.0      27.10ms      27.10ms      27.10ms98.20ms
+         log_retention_delete      1       0    0.0   26322.34ms   26322.34ms   26322.34ms26322.34ms
+            dwh_bulk_load_200      4       0    0.0    5920.62ms   10971.55ms   10971.55ms30434.69ms
+         dwh_star_join_report      4       4    0.0  120008.02ms  120013.03ms  120013.03ms120014.34ms
+            dwh_rollup_report      5       5    0.0  120017.28ms  120017.67ms  120017.67ms120026.83ms
+           dwh_window_ranking      3       3    0.0  120001.12ms  120001.12ms  120001.12ms120004.87ms
+        dwh_aggregate_refresh      2       0    0.0      74.33ms      74.33ms      74.33ms27672.26ms
+                  ticket_open      5       0    0.0     246.15ms     254.41ms     254.41ms288.71ms
+      ticket_list_agent_queue      3       0    0.0     547.35ms     547.35ms     547.35ms3345.94ms
+               ticket_comment      4       0    0.0      93.89ms     252.39ms     252.39ms256.18ms
+                 ticket_close      1       0    0.0      80.41ms      80.41ms      80.41ms80.41ms
+       ticket_fulltext_search      1       0    0.0   10842.19ms   10842.19ms   10842.19ms10842.19ms
+            ticket_sla_report      2       2    0.0  120010.98ms  120010.98ms  120010.98ms120020.82ms
+     payment_create_with_json      4       0    0.0     214.09ms     346.50ms     346.50ms762.91ms
+  payment_json_lookup_indexed      2       0    0.0     213.71ms     213.71ms     213.71ms876.68ms
+       payment_json_path_scan      1       1    0.0  120011.43ms  120011.43ms  120011.43ms120011.43ms
+    payment_idempotent_replay      3       0    0.0      32.80ms      32.80ms      32.80ms805.36ms
+            payment_refund_tx      1       0    0.0      18.13ms      18.13ms      18.13ms18.13ms
+    payment_settlement_report      2       0    0.0   82587.85ms   82587.85ms   82587.85ms95411.02ms
+    payment_json_table_splits      1       1    0.0  120001.34ms  120001.34ms  120001.34ms120001.34ms
+
+total 59 operations in 216.3s = 0.3 ops/s, 16 errors
+  error x16: context deadline exceeded
+
+wrote reports/recovery/percona/mixed.json
