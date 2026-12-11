@@ -307,7 +307,7 @@ PARAMETERS.md           what to change and what to leave alone, per engine famil
 cmd/dbstress/           load generator CLI
 cmd/dbseed/             dataset generator (TSV, fast)
 internal/bench/         worker pool, latency histogram, result type
-internal/workload/      one file per system, plus mixed/lock scenarios
+internal/workload/      one file per system, plus mixed/deadlock scenarios
 sql/01-schema.sql       MySQL and Percona tables
 sql/01-indexes.sql      keys, foreign keys, CHECK, FULLTEXT (after load)
 sql/01-schema-mariadb.sql   MariaDB tables (JSON as LONGTEXT + JSON_VALID)
@@ -325,6 +325,13 @@ config/params/<engine>/ base.cnf, one overlay per config, sweep.tsv with default
 reports/                one folder per engine, reports/params/ per config, and
                         reports/ramp/ and reports/recovery/ for the two new tests
 ```
+
+| Page | What it holds |
+|---|---|
+| [RESULTS.md](RESULTS.md) | every engine column, with findings |
+| [PARAMETERS.md](PARAMETERS.md) | what to change and what to leave alone, per engine family |
+| [TUNING-BY-WORKLOAD.md](TUNING-BY-WORKLOAD.md) | which setting to change for your project type |
+| [DBA-GUIDE.md](DBA-GUIDE.md) | the runbook: install, load, run, read, troubleshoot |
 
 ## Safety
 
