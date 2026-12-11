@@ -1,0 +1,26 @@
+mysql 11.4.13-MariaDB   database stressdb
+scenario analytics   workers 16   duration 1m0s
+
+                    operation  count  errors  ops/s          p50          p95          p99max
+            dwh_bulk_load_200      3       0    0.0    2600.23ms    2600.23ms    2600.23ms2734.01ms
+         dwh_star_join_report      2       2    0.0  120000.32ms  120000.32ms  120000.32ms120000.78ms
+            dwh_rollup_report      4       4    0.0  120001.12ms  120001.32ms  120001.32ms120007.41ms
+           dwh_window_ranking      3       3    0.0  120039.72ms  120039.72ms  120039.72ms120040.29ms
+        dwh_aggregate_refresh      5       0    0.0     886.39ms    1561.23ms    1561.23ms73993.50ms
+          log_batch_insert_50      5       0    0.0     132.62ms     255.28ms     255.28ms261.65ms
+            log_recent_errors      1       0    0.0     238.12ms     238.12ms     238.12ms238.12ms
+       log_count_by_level_day      4       4    0.0  120000.74ms  120038.53ms  120038.53ms120040.23ms
+             log_trace_prefix      2       0    0.0      30.31ms      30.31ms      30.31ms31.89ms
+         log_retention_delete      0       0    0.0       0.00ms       0.00ms       0.00ms0.00ms
+     payment_create_with_json      3       0    0.0      70.53ms      70.53ms      70.53ms98.94ms
+  payment_json_lookup_indexed      3       0    0.0     272.80ms     272.80ms     272.80ms299.78ms
+       payment_json_path_scan      0       0    0.0       0.00ms       0.00ms       0.00ms0.00ms
+    payment_idempotent_replay      1       0    0.0     164.63ms     164.63ms     164.63ms164.63ms
+            payment_refund_tx      1       0    0.0     154.29ms     154.29ms     154.29ms154.29ms
+    payment_settlement_report      1       1    0.0  120000.72ms  120000.72ms  120000.72ms120000.72ms
+    payment_json_table_splits      1       1    0.0  120042.33ms  120042.33ms  120042.33ms120042.33ms
+
+total 39 operations in 122.8s = 0.3 ops/s, 15 errors
+  error x15: context deadline exceeded
+
+wrote reports/mariadb-11.4.13/analytics.json

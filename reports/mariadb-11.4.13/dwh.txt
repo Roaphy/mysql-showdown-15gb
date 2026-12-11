@@ -1,0 +1,15 @@
+mysql 11.4.13-MariaDB   database stressdb
+scenario dwh   workers 16   duration 1m0s
+
+              operation  count  errors  ops/s          p50          p95          p99max
+      dwh_bulk_load_200      5       3    0.0   50192.08ms   50564.03ms   50564.03ms51669.07ms
+   dwh_star_join_report      5       5    0.0  120046.62ms  120046.80ms  120046.80ms120047.85ms
+      dwh_rollup_report      1       1    0.0  120044.59ms  120044.59ms  120044.59ms120044.59ms
+     dwh_window_ranking      4       4    0.0  120000.95ms  120001.90ms  120001.90ms120045.69ms
+  dwh_aggregate_refresh      8       0    0.1     201.58ms   70098.07ms   70098.07ms71027.50ms
+
+total 23 operations in 120.3s = 0.2 ops/s, 13 errors
+  error x3: Error 1205 (HY000): Lock wait timeout exceeded; try restarting transaction
+  error x10: context deadline exceeded
+
+wrote reports/mariadb-11.4.13/dwh.json

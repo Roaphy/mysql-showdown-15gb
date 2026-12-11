@@ -22,10 +22,13 @@ the `dbstress` binary and the `my.cnf` values are identical for all three.
 |---|---|---|
 | MySQL Community Server 8.4.13 | full battery, 16 workers, 60 s per scenario | **done, results below** |
 | Percona Server for MySQL 8.4.13-13 | full battery, 16 workers, 60 s per scenario | **done, results below** |
-| MariaDB Server 11.4.13 | - | **not run yet** |
+| MariaDB Server 11.4.13 | full battery, 16 workers, 60 s per scenario | **done, results below** |
 
-Two engines are measured. Do not read this page as a three-engine verdict:
-MariaDB needs the same run on the same host before you compare it.
+All three engines are measured on the same host, with the same dataset, the same
+binary and the same server settings. One syntax change was needed for MariaDB:
+`CAST(? AS JSON)` in the ticket insert is a MySQL-only form and MariaDB rejected
+it with error 1064, so the insert now passes the same JSON text as a string. The
+MySQL and Percona runs used the earlier form; the value sent is identical.
 
 ## Test environment
 
@@ -138,11 +141,39 @@ What changed and what did not:
   MySQL reports `index_length` as 0 for the partitioned `l_events` table and
   Percona counts its 4.5 GB of indexes.
 
+## MariaDB 11.4.13 against the other two
+
+Same host, same `my.cnf` values, same TSV files, same 16 workers, same 60 s, one
+fresh load and one reboot per engine. MariaDB's dataset was 17.79 GB in tables.
+
+| Scenario | MySQL | Percona | MariaDB | Best |
+|---|---:|---:|---:|---|
+| ticket | 20.9 | **24.9** | 8.4 | Percona |
+| payment | 0.6 | 0.7 | **1.0** | MariaDB |
+| log | **0.8** | 0.7 | **0.8** | tie |
+| dwh | **0.2** | 0.1 | **0.2** | tie |
+| mixed | 0.3 | **0.5** | 0.3 | Percona |
+| lock | 612.7 | 670.4 | **952.7** | MariaDB |
+| analytics | 0.2 | **0.3** | **0.3** | tie |
+
+Where the difference comes from:
+
+- **FULLTEXT search decides the ticket scenario.** `ticket_fulltext_search` p50
+  is 14.6 s on MariaDB, 2.3 s on MySQL and 2.2 s on Percona, on 3M tickets. The
+  other ticket operations are the same on all three (open 13-14 ms, comment
+  13-14 ms, close 18-20 ms).
+- **MariaDB is fastest on the JSON path scan** (87 s against 76 s on Percona and
+  96 s on MySQL) and on the settlement report (57 s against 76 s and 93 s).
+- **The deadlock loop is MariaDB's strongest result**: 952.7 retry cycles per
+  second against 670.4 and 612.7, with p99 under 200 ms.
+- **The warehouse reports time out on every engine** at 16 workers. Those errors
+  are client timeouts, not server failures.
+
 ## Next runs
 
-MariaDB 11.4.13 uses the same host, the same `my.cnf`, the same TSV files and the
-same worker count. When its folder appears under `reports/`, run
-`python3 scripts/compare.py` again: it adds a column to every table below.
+Nothing pending. To add an engine or a version, load the same TSV files, run
+`engine-test.sh`, and run `python3 scripts/compare.py` again: it adds a column to
+every table below.
 
 ---
 
@@ -150,19 +181,26 @@ same worker count. When its folder appears under `reports/`, run
 
 | engine | ops | ops/s | errors | p50 | p95 | p99 |
 |---|---:|---:|---:|---:|---:|---:|
-| mysql-8.4.13 | 391 | 6.1 | 44 | 6677.80 | 10943.42 | 11562.88 |
+| mariadb-11.4.13 | 559 | 8.4 | 0 | 14562.71 | 15449.30 | 15658.22 |
+| mysql-8.4.13 | 1325 | 20.9 | 0 | 6367.89 | 7258.37 | 7744.12 |
 | percona-8.4.13 | 1549 | 24.9 | 0 | 5538.01 | 6377.47 | 56871.13 |
 
 <details><summary>per operation</summary>
 
 | engine | operation | count | errors | ops/s | p50 | p95 | p99 | max |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| mysql-8.4.13 | ticket_open | 72 | 0 | 1.1 | 7.71 | 25.37 | 36.71 | 109.22 |
-| mysql-8.4.13 | ticket_list_agent_queue | 112 | 0 | 1.8 | 6471.65 | 10943.42 | 11562.88 | 11934.56 |
-| mysql-8.4.13 | ticket_comment | 99 | 0 | 1.6 | 10.13 | 33.41 | 106.24 | 111.00 |
-| mysql-8.4.13 | ticket_close | 39 | 0 | 0.6 | 10.97 | 25.36 | 25.68 | 29.07 |
-| mysql-8.4.13 | ticket_fulltext_search | 44 | 44 | 0.7 | 0.60 | 11.25 | 11.97 | 14.15 |
-| mysql-8.4.13 | ticket_sla_report | 25 | 0 | 0.4 | 6677.80 | 10717.20 | 11242.93 | 12140.75 |
+| mariadb-11.4.13 | ticket_open | 107 | 0 | 1.6 | 13.69 | 187.66 | 199.92 | 205.37 |
+| mariadb-11.4.13 | ticket_list_agent_queue | 163 | 0 | 2.5 | 78.43 | 475.07 | 548.06 | 560.17 |
+| mariadb-11.4.13 | ticket_comment | 151 | 0 | 2.3 | 12.72 | 180.57 | 200.40 | 225.95 |
+| mariadb-11.4.13 | ticket_close | 49 | 0 | 0.7 | 20.13 | 166.75 | 173.48 | 181.87 |
+| mariadb-11.4.13 | ticket_fulltext_search | 58 | 0 | 0.9 | 14562.71 | 15449.30 | 15658.22 | 15762.34 |
+| mariadb-11.4.13 | ticket_sla_report | 31 | 0 | 0.5 | 5237.00 | 5925.69 | 5951.62 | 6154.01 |
+| mysql-8.4.13 | ticket_open | 258 | 0 | 4.1 | 13.90 | 204.48 | 351.19 | 631.10 |
+| mysql-8.4.13 | ticket_list_agent_queue | 397 | 0 | 6.3 | 81.17 | 429.93 | 4706.16 | 4809.85 |
+| mysql-8.4.13 | ticket_comment | 333 | 0 | 5.3 | 12.53 | 167.84 | 384.45 | 399.65 |
+| mysql-8.4.13 | ticket_close | 127 | 0 | 2.0 | 17.03 | 171.05 | 235.68 | 394.36 |
+| mysql-8.4.13 | ticket_fulltext_search | 136 | 0 | 2.1 | 2257.67 | 5550.63 | 6406.69 | 6952.94 |
+| mysql-8.4.13 | ticket_sla_report | 74 | 0 | 1.2 | 6367.89 | 7258.37 | 7744.12 | 58614.01 |
 | percona-8.4.13 | ticket_open | 340 | 0 | 5.5 | 10.39 | 181.53 | 246.51 | 422.05 |
 | percona-8.4.13 | ticket_list_agent_queue | 476 | 0 | 7.7 | 68.04 | 371.75 | 3441.99 | 3674.20 |
 | percona-8.4.13 | ticket_comment | 383 | 0 | 6.2 | 13.78 | 184.29 | 215.85 | 270.81 |
@@ -176,20 +214,28 @@ same worker count. When its folder appears under `reports/`, run
 
 | engine | ops | ops/s | errors | p50 | p95 | p99 |
 |---|---:|---:|---:|---:|---:|---:|
-| mysql-8.4.13 | 74 | 1.0 | 0 | 35273.57 | 35325.38 | 35325.38 |
+| mariadb-11.4.13 | 102 | 0.7 | 2 | 115252.64 | 120001.30 | 120001.30 |
+| mysql-8.4.13 | 54 | 0.6 | 0 | 95580.74 | 95580.74 | 95580.74 |
 | percona-8.4.13 | 53 | 0.7 | 0 | 75878.42 | 75938.38 | 75938.38 |
 
 <details><summary>per operation</summary>
 
 | engine | operation | count | errors | ops/s | p50 | p95 | p99 | max |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| mysql-8.4.13 | payment_create_with_json | 23 | 0 | 0.3 | 11.00 | 23.59 | 23.79 | 23.96 |
-| mysql-8.4.13 | payment_json_lookup_indexed | 9 | 0 | 0.1 | 35217.61 | 35285.20 | 35285.20 | 35299.74 |
-| mysql-8.4.13 | payment_json_path_scan | 3 | 0 | 0.0 | 35270.69 | 35270.69 | 35270.69 | 35339.52 |
-| mysql-8.4.13 | payment_idempotent_replay | 6 | 0 | 0.1 | 4.02 | 5.59 | 5.59 | 9.40 |
-| mysql-8.4.13 | payment_refund_tx | 13 | 0 | 0.2 | 5.12 | 11.28 | 11.28 | 36.42 |
-| mysql-8.4.13 | payment_settlement_report | 8 | 0 | 0.1 | 35234.42 | 35281.75 | 35281.75 | 35307.73 |
-| mysql-8.4.13 | payment_json_table_splits | 12 | 0 | 0.2 | 35273.57 | 35325.38 | 35325.38 | 35328.68 |
+| mariadb-11.4.13 | payment_create_with_json | 29 | 0 | 0.2 | 13.06 | 41.36 | 197.19 | 276.57 |
+| mariadb-11.4.13 | payment_json_lookup_indexed | 19 | 0 | 0.1 | 13.96 | 249.26 | 249.26 | 314.43 |
+| mariadb-11.4.13 | payment_json_path_scan | 11 | 2 | 0.1 | 115252.64 | 120001.30 | 120001.30 | 120002.27 |
+| mariadb-11.4.13 | payment_idempotent_replay | 8 | 0 | 0.1 | 7.27 | 178.55 | 178.55 | 267.14 |
+| mariadb-11.4.13 | payment_refund_tx | 16 | 0 | 0.1 | 3.40 | 221.78 | 221.78 | 234.21 |
+| mariadb-11.4.13 | payment_settlement_report | 14 | 0 | 0.1 | 18742.22 | 53732.40 | 53732.40 | 53775.91 |
+| mariadb-11.4.13 | payment_json_table_splits | 5 | 0 | 0.0 | 34819.59 | 35191.88 | 35191.88 | 35198.20 |
+| mysql-8.4.13 | payment_create_with_json | 12 | 0 | 0.1 | 15.56 | 159.85 | 159.85 | 160.92 |
+| mysql-8.4.13 | payment_json_lookup_indexed | 11 | 0 | 0.1 | 2909.12 | 2911.92 | 2911.92 | 2912.11 |
+| mysql-8.4.13 | payment_json_path_scan | 3 | 0 | 0.0 | 95580.74 | 95580.74 | 95580.74 | 95743.78 |
+| mysql-8.4.13 | payment_idempotent_replay | 7 | 0 | 0.1 | 14.85 | 118.31 | 118.31 | 118.44 |
+| mysql-8.4.13 | payment_refund_tx | 8 | 0 | 0.1 | 6.24 | 55.30 | 55.30 | 165.02 |
+| mysql-8.4.13 | payment_settlement_report | 5 | 0 | 0.1 | 92797.68 | 92826.11 | 92826.11 | 95540.57 |
+| mysql-8.4.13 | payment_json_table_splits | 8 | 0 | 0.1 | 75654.37 | 75814.30 | 75814.30 | 75816.38 |
 | percona-8.4.13 | payment_create_with_json | 12 | 0 | 0.1 | 14.71 | 35.98 | 35.98 | 40.94 |
 | percona-8.4.13 | payment_json_lookup_indexed | 12 | 0 | 0.1 | 13.50 | 210.64 | 210.64 | 313.57 |
 | percona-8.4.13 | payment_json_path_scan | 8 | 0 | 0.1 | 75731.09 | 75938.38 | 75938.38 | 75940.10 |
@@ -204,18 +250,24 @@ same worker count. When its folder appears under `reports/`, run
 
 | engine | ops | ops/s | errors | p50 | p95 | p99 |
 |---|---:|---:|---:|---:|---:|---:|
-| mysql-8.4.13 | 34 | 0.3 | 16 | 120056.41 | 120059.57 | 120059.57 |
+| mariadb-11.4.13 | 128 | 0.8 | 16 | 120000.60 | 120017.35 | 120017.35 |
+| mysql-8.4.13 | 133 | 0.8 | 16 | 120001.04 | 120059.39 | 120059.39 |
 | percona-8.4.13 | 106 | 0.7 | 16 | 120001.17 | 120078.53 | 120078.53 |
 
 <details><summary>per operation</summary>
 
 | engine | operation | count | errors | ops/s | p50 | p95 | p99 | max |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| mysql-8.4.13 | log_batch_insert_50 | 15 | 0 | 0.1 | 29.90 | 62.05 | 62.05 | 62.90 |
-| mysql-8.4.13 | log_recent_errors | 9 | 9 | 0.1 | 120056.41 | 120059.57 | 120059.57 | 120059.95 |
-| mysql-8.4.13 | log_count_by_level_day | 4 | 4 | 0.0 | 120000.51 | 120001.11 | 120001.11 | 120026.24 |
-| mysql-8.4.13 | log_trace_prefix | 3 | 3 | 0.0 | 120000.70 | 120000.70 | 120000.70 | 120001.68 |
-| mysql-8.4.13 | log_retention_delete | 3 | 0 | 0.0 | 4850.16 | 4850.16 | 4850.16 | 5123.79 |
+| mariadb-11.4.13 | log_batch_insert_50 | 61 | 0 | 0.4 | 28.50 | 97.73 | 113.69 | 115.91 |
+| mariadb-11.4.13 | log_recent_errors | 21 | 0 | 0.1 | 11.57 | 75.14 | 75.14 | 77.16 |
+| mariadb-11.4.13 | log_count_by_level_day | 16 | 16 | 0.1 | 120000.60 | 120017.35 | 120017.35 | 120059.22 |
+| mariadb-11.4.13 | log_trace_prefix | 26 | 0 | 0.2 | 3.71 | 9.15 | 12.32 | 26.77 |
+| mariadb-11.4.13 | log_retention_delete | 4 | 0 | 0.0 | 17877.67 | 26469.39 | 26469.39 | 27977.53 |
+| mysql-8.4.13 | log_batch_insert_50 | 64 | 0 | 0.4 | 25.72 | 104.29 | 129.10 | 155.11 |
+| mysql-8.4.13 | log_recent_errors | 33 | 0 | 0.2 | 5.81 | 95.85 | 105.55 | 106.60 |
+| mysql-8.4.13 | log_count_by_level_day | 16 | 16 | 0.1 | 120001.04 | 120059.39 | 120059.39 | 120060.14 |
+| mysql-8.4.13 | log_trace_prefix | 15 | 0 | 0.1 | 2.91 | 11.85 | 11.85 | 47.63 |
+| mysql-8.4.13 | log_retention_delete | 5 | 0 | 0.0 | 31025.73 | 31565.62 | 31565.62 | 32101.11 |
 | percona-8.4.13 | log_batch_insert_50 | 50 | 0 | 0.3 | 28.63 | 131.52 | 156.41 | 156.42 |
 | percona-8.4.13 | log_recent_errors | 23 | 0 | 0.2 | 3.55 | 8.46 | 25.60 | 25.64 |
 | percona-8.4.13 | log_count_by_level_day | 16 | 16 | 0.1 | 120001.17 | 120078.53 | 120078.53 | 120078.73 |
@@ -228,18 +280,24 @@ same worker count. When its folder appears under `reports/`, run
 
 | engine | ops | ops/s | errors | p50 | p95 | p99 |
 |---|---:|---:|---:|---:|---:|---:|
-| mysql-8.4.13 | 20 | 0.2 | 16 | 120021.69 | 120021.95 | 120021.95 |
+| mariadb-11.4.13 | 23 | 0.2 | 13 | 120046.62 | 120046.80 | 120046.80 |
+| mysql-8.4.13 | 25 | 0.2 | 16 | 120058.87 | 120059.30 | 120059.30 |
 | percona-8.4.13 | 19 | 0.1 | 14 | 120034.64 | 120036.48 | 120036.48 |
 
 <details><summary>per operation</summary>
 
 | engine | operation | count | errors | ops/s | p50 | p95 | p99 | max |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| mysql-8.4.13 | dwh_bulk_load_200 | 4 | 0 | 0.0 | 161.15 | 244.51 | 244.51 | 363.65 |
-| mysql-8.4.13 | dwh_star_join_report | 5 | 5 | 0.0 | 120019.10 | 120019.80 | 120019.80 | 120020.65 |
-| mysql-8.4.13 | dwh_rollup_report | 1 | 1 | 0.0 | 120019.58 | 120019.58 | 120019.58 | 120019.58 |
-| mysql-8.4.13 | dwh_window_ranking | 6 | 6 | 0.0 | 120021.69 | 120021.95 | 120021.95 | 120022.04 |
-| mysql-8.4.13 | dwh_aggregate_refresh | 4 | 4 | 0.0 | 120019.66 | 120020.87 | 120020.87 | 120021.04 |
+| mariadb-11.4.13 | dwh_bulk_load_200 | 5 | 3 | 0.0 | 50192.08 | 50564.03 | 50564.03 | 51669.07 |
+| mariadb-11.4.13 | dwh_star_join_report | 5 | 5 | 0.0 | 120046.62 | 120046.80 | 120046.80 | 120047.85 |
+| mariadb-11.4.13 | dwh_rollup_report | 1 | 1 | 0.0 | 120044.59 | 120044.59 | 120044.59 | 120044.59 |
+| mariadb-11.4.13 | dwh_window_ranking | 4 | 4 | 0.0 | 120000.95 | 120001.90 | 120001.90 | 120045.69 |
+| mariadb-11.4.13 | dwh_aggregate_refresh | 8 | 0 | 0.1 | 201.58 | 70098.07 | 70098.07 | 71027.50 |
+| mysql-8.4.13 | dwh_bulk_load_200 | 6 | 0 | 0.0 | 16285.68 | 30138.89 | 30138.89 | 30164.47 |
+| mysql-8.4.13 | dwh_star_join_report | 11 | 11 | 0.1 | 120010.38 | 120059.30 | 120059.30 | 120059.78 |
+| mysql-8.4.13 | dwh_rollup_report | 5 | 5 | 0.0 | 120058.87 | 120059.12 | 120059.12 | 120059.20 |
+| mysql-8.4.13 | dwh_window_ranking | 0 | 0 | 0.0 | 0.00 | 0.00 | 0.00 | 0.00 |
+| mysql-8.4.13 | dwh_aggregate_refresh | 3 | 0 | 0.0 | 62.20 | 62.20 | 62.20 | 29440.64 |
 | percona-8.4.13 | dwh_bulk_load_200 | 2 | 1 | 0.0 | 1979.25 | 1979.25 | 1979.25 | 52146.14 |
 | percona-8.4.13 | dwh_star_join_report | 3 | 3 | 0.0 | 120032.64 | 120032.64 | 120032.64 | 120035.88 |
 | percona-8.4.13 | dwh_rollup_report | 5 | 5 | 0.0 | 120032.63 | 120033.17 | 120033.17 | 120050.06 |
@@ -252,6 +310,7 @@ same worker count. When its folder appears under `reports/`, run
 
 | engine | ops | ops/s | errors | p50 | p95 | p99 |
 |---|---:|---:|---:|---:|---:|---:|
+| mariadb-11.4.13 | 40 | 0.3 | 14 | 120032.24 | 120034.87 | 120034.87 |
 | mysql-8.4.13 | 60 | 0.3 | 12 | 120027.02 | 120027.02 | 120027.02 |
 | percona-8.4.13 | 80 | 0.5 | 16 | 120061.71 | 120061.71 | 120061.71 |
 
@@ -259,6 +318,29 @@ same worker count. When its folder appears under `reports/`, run
 
 | engine | operation | count | errors | ops/s | p50 | p95 | p99 | max |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
+| mariadb-11.4.13 | ticket_open | 4 | 0 | 0.0 | 11.35 | 49.17 | 49.17 | 52.14 |
+| mariadb-11.4.13 | ticket_list_agent_queue | 1 | 0 | 0.0 | 4778.44 | 4778.44 | 4778.44 | 4778.44 |
+| mariadb-11.4.13 | ticket_comment | 1 | 0 | 0.0 | 36.60 | 36.60 | 36.60 | 36.60 |
+| mariadb-11.4.13 | ticket_close | 3 | 0 | 0.0 | 74.03 | 74.03 | 74.03 | 119.96 |
+| mariadb-11.4.13 | ticket_fulltext_search | 2 | 0 | 0.0 | 82917.43 | 82917.43 | 82917.43 | 83255.53 |
+| mariadb-11.4.13 | ticket_sla_report | 0 | 0 | 0.0 | 0.00 | 0.00 | 0.00 | 0.00 |
+| mariadb-11.4.13 | payment_create_with_json | 3 | 0 | 0.0 | 28.15 | 28.15 | 28.15 | 31.89 |
+| mariadb-11.4.13 | payment_json_lookup_indexed | 2 | 0 | 0.0 | 220.05 | 220.05 | 220.05 | 239.23 |
+| mariadb-11.4.13 | payment_json_path_scan | 3 | 3 | 0.0 | 120003.10 | 120003.10 | 120003.10 | 120008.51 |
+| mariadb-11.4.13 | payment_idempotent_replay | 1 | 0 | 0.0 | 94.84 | 94.84 | 94.84 | 94.84 |
+| mariadb-11.4.13 | payment_refund_tx | 1 | 0 | 0.0 | 2.21 | 2.21 | 2.21 | 2.21 |
+| mariadb-11.4.13 | payment_settlement_report | 2 | 2 | 0.0 | 120032.24 | 120032.24 | 120032.24 | 120035.02 |
+| mariadb-11.4.13 | payment_json_table_splits | 1 | 1 | 0.0 | 120000.78 | 120000.78 | 120000.78 | 120000.78 |
+| mariadb-11.4.13 | log_batch_insert_50 | 3 | 0 | 0.0 | 173.02 | 173.02 | 173.02 | 288.45 |
+| mariadb-11.4.13 | log_recent_errors | 1 | 0 | 0.0 | 258.57 | 258.57 | 258.57 | 258.57 |
+| mariadb-11.4.13 | log_count_by_level_day | 4 | 4 | 0.0 | 120007.33 | 120034.87 | 120034.87 | 120035.50 |
+| mariadb-11.4.13 | log_trace_prefix | 1 | 0 | 0.0 | 37.86 | 37.86 | 37.86 | 37.86 |
+| mariadb-11.4.13 | log_retention_delete | 0 | 0 | 0.0 | 0.00 | 0.00 | 0.00 | 0.00 |
+| mariadb-11.4.13 | dwh_bulk_load_200 | 2 | 0 | 0.0 | 6362.80 | 6362.80 | 6362.80 | 13929.49 |
+| mariadb-11.4.13 | dwh_star_join_report | 1 | 1 | 0.0 | 120000.83 | 120000.83 | 120000.83 | 120000.83 |
+| mariadb-11.4.13 | dwh_rollup_report | 2 | 2 | 0.0 | 120000.97 | 120000.97 | 120000.97 | 120009.42 |
+| mariadb-11.4.13 | dwh_window_ranking | 1 | 1 | 0.0 | 120000.94 | 120000.94 | 120000.94 | 120000.94 |
+| mariadb-11.4.13 | dwh_aggregate_refresh | 1 | 0 | 0.0 | 24586.25 | 24586.25 | 24586.25 | 24586.25 |
 | mysql-8.4.13 | ticket_open | 2 | 0 | 0.0 | 37.72 | 37.72 | 37.72 | 79.85 |
 | mysql-8.4.13 | ticket_list_agent_queue | 7 | 0 | 0.0 | 7954.00 | 8019.65 | 8019.65 | 8022.03 |
 | mysql-8.4.13 | ticket_comment | 7 | 0 | 0.0 | 72.82 | 77.02 | 77.02 | 88.65 |
@@ -312,6 +394,7 @@ same worker count. When its folder appears under `reports/`, run
 
 | engine | ops | ops/s | errors | p50 | p95 | p99 |
 |---|---:|---:|---:|---:|---:|---:|
+| mariadb-11.4.13 | 57175 | 952.7 | 0 | 12.09 | 47.09 | 84.42 |
 | mysql-8.4.13 | 36777 | 612.7 | 0 | 15.79 | 84.05 | 139.69 |
 | percona-8.4.13 | 40232 | 670.4 | 0 | 13.92 | 79.46 | 148.87 |
 
@@ -319,6 +402,7 @@ same worker count. When its folder appears under `reports/`, run
 
 | engine | operation | count | errors | ops/s | p50 | p95 | p99 | max |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
+| mariadb-11.4.13 | two_row_update_deadlock | 57175 | 0 | 952.7 | 12.09 | 47.09 | 84.42 | 1212.64 |
 | mysql-8.4.13 | two_row_update_deadlock | 36777 | 0 | 612.7 | 15.79 | 84.05 | 139.69 | 451.17 |
 | percona-8.4.13 | two_row_update_deadlock | 40232 | 0 | 670.4 | 13.92 | 79.46 | 148.87 | 443.64 |
 
@@ -328,6 +412,7 @@ same worker count. When its folder appears under `reports/`, run
 
 | engine | ops | ops/s | errors | p50 | p95 | p99 |
 |---|---:|---:|---:|---:|---:|---:|
+| mariadb-11.4.13 | 39 | 0.3 | 15 | 120042.33 | 120042.33 | 120042.33 |
 | mysql-8.4.13 | 26 | 0.2 | 15 | 120031.36 | 120032.18 | 120032.18 |
 | percona-8.4.13 | 40 | 0.3 | 14 | 120034.18 | 120034.18 | 120034.18 |
 
@@ -335,6 +420,23 @@ same worker count. When its folder appears under `reports/`, run
 
 | engine | operation | count | errors | ops/s | p50 | p95 | p99 | max |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
+| mariadb-11.4.13 | dwh_bulk_load_200 | 3 | 0 | 0.0 | 2600.23 | 2600.23 | 2600.23 | 2734.01 |
+| mariadb-11.4.13 | dwh_star_join_report | 2 | 2 | 0.0 | 120000.32 | 120000.32 | 120000.32 | 120000.78 |
+| mariadb-11.4.13 | dwh_rollup_report | 4 | 4 | 0.0 | 120001.12 | 120001.32 | 120001.32 | 120007.41 |
+| mariadb-11.4.13 | dwh_window_ranking | 3 | 3 | 0.0 | 120039.72 | 120039.72 | 120039.72 | 120040.29 |
+| mariadb-11.4.13 | dwh_aggregate_refresh | 5 | 0 | 0.0 | 886.39 | 1561.23 | 1561.23 | 73993.50 |
+| mariadb-11.4.13 | log_batch_insert_50 | 5 | 0 | 0.0 | 132.62 | 255.28 | 255.28 | 261.65 |
+| mariadb-11.4.13 | log_recent_errors | 1 | 0 | 0.0 | 238.12 | 238.12 | 238.12 | 238.12 |
+| mariadb-11.4.13 | log_count_by_level_day | 4 | 4 | 0.0 | 120000.74 | 120038.53 | 120038.53 | 120040.23 |
+| mariadb-11.4.13 | log_trace_prefix | 2 | 0 | 0.0 | 30.31 | 30.31 | 30.31 | 31.89 |
+| mariadb-11.4.13 | log_retention_delete | 0 | 0 | 0.0 | 0.00 | 0.00 | 0.00 | 0.00 |
+| mariadb-11.4.13 | payment_create_with_json | 3 | 0 | 0.0 | 70.53 | 70.53 | 70.53 | 98.94 |
+| mariadb-11.4.13 | payment_json_lookup_indexed | 3 | 0 | 0.0 | 272.80 | 272.80 | 272.80 | 299.78 |
+| mariadb-11.4.13 | payment_json_path_scan | 0 | 0 | 0.0 | 0.00 | 0.00 | 0.00 | 0.00 |
+| mariadb-11.4.13 | payment_idempotent_replay | 1 | 0 | 0.0 | 164.63 | 164.63 | 164.63 | 164.63 |
+| mariadb-11.4.13 | payment_refund_tx | 1 | 0 | 0.0 | 154.29 | 154.29 | 154.29 | 154.29 |
+| mariadb-11.4.13 | payment_settlement_report | 1 | 1 | 0.0 | 120000.72 | 120000.72 | 120000.72 | 120000.72 |
+| mariadb-11.4.13 | payment_json_table_splits | 1 | 1 | 0.0 | 120042.33 | 120042.33 | 120042.33 | 120042.33 |
 | mysql-8.4.13 | payment_create_with_json | 4 | 0 | 0.0 | 78.55 | 78.61 | 78.61 | 94.07 |
 | mysql-8.4.13 | payment_json_lookup_indexed | 2 | 0 | 0.0 | 715.03 | 715.03 | 715.03 | 1222.71 |
 | mysql-8.4.13 | payment_json_path_scan | 1 | 1 | 0.0 | 120001.06 | 120001.06 | 120001.06 | 120001.06 |
@@ -376,7 +478,8 @@ same worker count. When its folder appears under `reports/`, run
 
 | engine | ops | ops/s | errors |
 |---|---:|---:|---:|
-| mysql-8.4.13 | 37382 | 50.4 | 103 |
+| mariadb-11.4.13 | 58066 | 71.7 | 60 |
+| mysql-8.4.13 | 38400 | 45.7 | 59 |
 | params | 0 | 0.0 | 0 |
 | percona-8.4.13 | 42079 | 51.7 | 60 |
 

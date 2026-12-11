@@ -1,0 +1,30 @@
+Fri Dec 11 03:10:17 AM UTC 2026
+
+mysql: Deprecated program name. It will be removed in a future release, use '/usr/local/mariadb/bin/mariadb' instead
+mysql: Warning: Charset id '33' csname 'utf8' trying to replace existing csname 'utf8mb3'
+mysql: Warning: Charset id '83' csname 'utf8' trying to replace existing csname 'utf8mb3'
+11.4.13-MariaDB
+
+cores 4
+Mem:            7680        1573        4748          10        1635        6107
+
+mysql: Deprecated program name. It will be removed in a future release, use '/usr/local/mariadb/bin/mariadb' instead
+mysql: Warning: Charset id '33' csname 'utf8' trying to replace existing csname 'utf8mb3'
+mysql: Warning: Charset id '83' csname 'utf8' trying to replace existing csname 'utf8mb3'
+table_name	table_rows	data_mb	index_mb
+l_events	39592143	6219	3946
+p_payments	4882416	1824	665
+f_sales	19409131	1392	1026
+t_ticket_events	11639386	1119	312
+p_ledger	11660248	613	253
+t_tickets	2970725	523	248
+d_customer	997060	48	13
+d_product	199495	14	5
+f_sales_daily	362195	17	0
+d_date	1096	0	0
+p_refunds	4	0	0
+d_channel	8	0	0
+t_agents	33	0	0
+total_gb
+17.81
+

@@ -44,6 +44,12 @@ full text search, a 30-day SLA report.
 | `max_connections` | raise only if you need it | 8-32 workers never passed the default 151 |
 | FULLTEXT index on the search column | yes | `ticket_fulltext_search` p50 is 2.2 s with an index on 3M rows |
 
+**If you search ticket text, test the engine you plan to use.** On 3M tickets the
+same FULLTEXT query took **2.2 s on Percona, 2.3 s on MySQL and 14.6 s on
+MariaDB**. Everything else in this scenario is equal on the three engines (open
+13-14 ms, comment 13-14 ms, close 18-20 ms). If text search is on your request
+path, this one number decides more than any setting on this page.
+
 Do not add: `innodb_adaptive_hash_index=ON` (default is OFF, no gain),
 `innodb_flush_neighbors=1` (default 0 suits SSD), `innodb_io_capacity=200`
 (default is 10000).

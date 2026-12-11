@@ -1,0 +1,32 @@
+mysql 11.4.13-MariaDB   database stressdb
+scenario mixed   workers 16   duration 1m0s
+
+                    operation  count  errors  ops/s          p50          p95          p99max
+                  ticket_open      4       0    0.0      11.35ms      49.17ms      49.17ms52.14ms
+      ticket_list_agent_queue      1       0    0.0    4778.44ms    4778.44ms    4778.44ms4778.44ms
+               ticket_comment      1       0    0.0      36.60ms      36.60ms      36.60ms36.60ms
+                 ticket_close      3       0    0.0      74.03ms      74.03ms      74.03ms119.96ms
+       ticket_fulltext_search      2       0    0.0   82917.43ms   82917.43ms   82917.43ms83255.53ms
+            ticket_sla_report      0       0    0.0       0.00ms       0.00ms       0.00ms0.00ms
+     payment_create_with_json      3       0    0.0      28.15ms      28.15ms      28.15ms31.89ms
+  payment_json_lookup_indexed      2       0    0.0     220.05ms     220.05ms     220.05ms239.23ms
+       payment_json_path_scan      3       3    0.0  120003.10ms  120003.10ms  120003.10ms120008.51ms
+    payment_idempotent_replay      1       0    0.0      94.84ms      94.84ms      94.84ms94.84ms
+            payment_refund_tx      1       0    0.0       2.21ms       2.21ms       2.21ms2.21ms
+    payment_settlement_report      2       2    0.0  120032.24ms  120032.24ms  120032.24ms120035.02ms
+    payment_json_table_splits      1       1    0.0  120000.78ms  120000.78ms  120000.78ms120000.78ms
+          log_batch_insert_50      3       0    0.0     173.02ms     173.02ms     173.02ms288.45ms
+            log_recent_errors      1       0    0.0     258.57ms     258.57ms     258.57ms258.57ms
+       log_count_by_level_day      4       4    0.0  120007.33ms  120034.87ms  120034.87ms120035.50ms
+             log_trace_prefix      1       0    0.0      37.86ms      37.86ms      37.86ms37.86ms
+         log_retention_delete      0       0    0.0       0.00ms       0.00ms       0.00ms0.00ms
+            dwh_bulk_load_200      2       0    0.0    6362.80ms    6362.80ms    6362.80ms13929.49ms
+         dwh_star_join_report      1       1    0.0  120000.83ms  120000.83ms  120000.83ms120000.83ms
+            dwh_rollup_report      2       2    0.0  120000.97ms  120000.97ms  120000.97ms120009.42ms
+           dwh_window_ranking      1       1    0.0  120000.94ms  120000.94ms  120000.94ms120000.94ms
+        dwh_aggregate_refresh      1       0    0.0   24586.25ms   24586.25ms   24586.25ms24586.25ms
+
+total 40 operations in 144.6s = 0.3 ops/s, 14 errors
+  error x14: context deadline exceeded
+
+wrote reports/mariadb-11.4.13/mixed.json

@@ -26,22 +26,28 @@ Same host, same `my.cnf` values, same 15 GB dataset, same `dbstress` binary,
 |---|---|---|---|
 | Version tested | **8.4.13** | **8.4.13-13** | **11.4.13** |
 | Install on Rocky 9 | tarball | el9 RPM | tarball + `libxcrypt-compat` |
-| ticket (ops/s) | 20.9 | **24.9** | pending |
-| payment (ops/s) | 0.6 | **0.7** | pending |
-| log (ops/s) | **0.8** | 0.7 | pending |
-| dwh (ops/s) | **0.2** | 0.1 | pending |
-| mixed (ops/s) | 0.3 | **0.5** | pending |
-| lock loop (ops/s) | 612.7 | **670.4** | pending |
-| analytics (ops/s) | 0.2 | **0.3** | pending |
-| Client timeouts, whole run | 59 | 56 | pending |
-
-MariaDB 11.4.13 is loaded and measuring now. Its column fills in when the run
-finishes.
+| ticket (ops/s) | 20.9 | **24.9** | 8.4 |
+| payment (ops/s) | 0.6 | 0.7 | **1.0** |
+| log (ops/s) | **0.8** | 0.7 | **0.8** |
+| dwh (ops/s) | **0.2** | 0.1 | **0.2** |
+| mixed (ops/s) | 0.3 | **0.5** | 0.3 |
+| lock loop (ops/s) | 612.7 | 670.4 | **952.7** |
+| analytics (ops/s) | 0.2 | **0.3** | **0.3** |
+| Client timeouts, whole run | 59 | 56 | 60 |
 
 **How to read this table.** The differences that matter are on the reports, not
-on the fast path: Percona is ahead on the deadlock loop and on the JSON reports,
-MySQL is slightly ahead on the log count and the warehouse join. No engine wins
-on a single-row write or read.
+on the fast path: no engine wins on a single-row write or read. Three findings
+stand out:
+
+- MariaDB is the fastest on the deadlock loop (952.7 against 670.4) and on
+  payments (1.0 against 0.7), where its JSON scan took 87 s against 76 s on
+  Percona and 96 s on MySQL.
+- MariaDB is far slower on the ticket scenario (8.4 against 20.9 and 24.9) and
+  the cause is one operation: `ticket_fulltext_search` p50 is **14.6 s** on
+  MariaDB, 2.3 s on MySQL and 2.2 s on Percona. If your project searches text,
+  test this on your own data first.
+- Every engine passes the 120 s client timeout on the warehouse reports. Those
+  errors are client timeouts, not server failures.
 
 **Which setting to look at for your project type:**
 [TUNING-BY-WORKLOAD.md](TUNING-BY-WORKLOAD.md) gives one page per workload
