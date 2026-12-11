@@ -188,8 +188,8 @@ MySQL and Percona runs used the earlier form; the value sent is identical.
 Rows are the seven scenarios of the `dbstress` client. `lock` is the deadlock
 loop, where two workers update the same two rows in opposite order. `analytics`
 is a warehouse report running while payment and log writes continue. README has
-the full table of what each scenario sends, and how each one maps to a workload
-type.
+the consolidated table of the five workload types and which scenario implements
+each.
 
 | Scenario | ops | ops/s | errors | p50 | p99 |
 |---|---:|---:|---:|---:|---:|
