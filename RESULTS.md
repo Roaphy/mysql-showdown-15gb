@@ -4,36 +4,49 @@ Same schema, same data, same generator for every engine. Times are milliseconds,
 
 ## Decision gates
 
-The standard pass/fail table from a database stress-test report. Each row has a
-target, the result of this run, and a status. **Not tested** means this suite has
-no scenario for that row, so no value is invented.
+No MySQL, Percona or MariaDB manual publishes a throughput target, a p95 target
+or an error-rate target. Those numbers come from your own service level, so this
+table separates two things:
 
-| Final decision metric | Target threshold | MySQL 8.4.13 | Percona 8.4.13-13 | MariaDB 11.4.13 | Status |
-|---|---|---:|---:|---:|---|
-| Max sustainable throughput, ticket scenario, 16 workers | your target | **20.9 ops/s** | **24.9 ops/s** | **8.4 ops/s** | depends on your target |
-| Tail latency p95, point operations at 16 workers | under 150 ms | `ticket_open` **204 ms** | **182 ms** | **188 ms** | **fails** |
-| Tail latency p50, point operations | under 150 ms | `ticket_open` **13.9 ms** | **10.4 ms** | **13.7 ms** | **pass** |
-| Error rate, whole run | under 0.1% | **0.15%** (59 of 38,400) | **0.14%** (60 of 42,079) | **0.10%** (60 of 58,066) | **fails, narrowly** |
-| Error rate, point operations only | under 0.1% | **0%** | **0%** | **0%** | **pass** |
-| Breaking point headroom (peak vs breaking load) | at least 2.0x | not tested | not tested | not tested | **not tested** |
-| Post-stress auto-recovery | under 60 s | not tested | not tested | not tested | **not tested** |
+- what the **official documentation does define** (durability, timeouts, defaults), and
+- what **this run measured** on one host.
 
-How to read it:
+The gate column is your SLO. Where a row has no documented target, the row says so
+instead of borrowing a number from another benchmark.
 
-- Every error here is a **client timeout** at 120 s on a warehouse or log
-  report. The error rate says the reports are too slow for a request path; it is
-  not a data-loss number.
-- The p95 failure is a **worker-count** result, not an engine result. At 16
-  workers the point writes queue behind the long reports; the p50 in the same run
-  stays at 10-14 ms. If your request path has a 150 ms p95 gate, run the reports
-  somewhere else.
+| Metric | What the official documentation defines | MySQL 8.4.13 | Percona 8.4.13-13 | MariaDB 11.4.13 | Gate |
+|---|---|---|---:|---:|---|
+| Throughput, ticket scenario, 16 workers | **no target.** No manual sets a throughput goal | 20.9 ops/s | 24.9 ops/s | 8.4 ops/s | your SLO |
+| p95 of a point write, 16 workers | **no target.** A percentile is a client-side statistic; MySQL exposes the same values in `performance_schema` / `sys` | `ticket_open` 204 ms | 182 ms | 188 ms | your SLO |
+| p50 of a point write | **no target** | `ticket_open` 13.9 ms | 10.4 ms | 13.7 ms | your SLO |
+| Error rate | **no target.** A timeout here is our client cap of 120 s. The server defaults are `max_execution_time=0` (no limit) and `wait_timeout=28800` (8 hours), so a default server would keep waiting | 0.15% (59 of 38,400) | 0.14% (60 of 42,079) | 0.10% (60 of 58,066) | your SLO |
+| Durability of a commit | **defined:** `innodb_flush_log_at_trx_commit=1` is required for full ACID compliance. Default on all three | 1 | 1 | 1 | **pass** |
+| Breaking point headroom | **no definition.** No manual states a headroom ratio | not tested | not tested | not tested | not tested |
+| Post-stress recovery time | **no target.** InnoDB redo log plus doublewrite give automatic crash recovery, but no manual promises a duration | not tested | not tested | not tested | not tested |
+
+Why the earlier 1,000 ops/s, 150 ms, 0.1% and 2.0x rows are gone: those are
+house numbers, not documentation. They made the table look official while the
+targets were invented. Here is what the measured rows mean without them:
+
+- The p95 of a point write is three to four times the p50 because 16 workers
+  queue behind the long reports. At 1 worker the same write is 13-14 ms.
+- Every error is a **client timeout** at 120 s on a warehouse or log report. It
+  is a statement about report speed, not about data loss: the server finished
+  those statements after the client gave up.
 - The whole-run totals (45.7, 51.7 and 71.7 ops/s) are higher than the ticket
   numbers because the `lock` scenario alone does 600-1,100 tiny operations per
   second. Use the ticket column for a capacity discussion.
 - The two **not tested** rows need a different experiment: a write-only run that
   steps workers up (4, 8, 16, 32) until latency breaks, and a timer that starts
-  when the load stops and ends when p95 is back to idle. This suite does neither,
+  when the load stops and ends when p95 is back to idle. This suite runs neither,
   so neither is claimed.
+
+Sources for the "defined" rows:
+
+- `innodb_flush_log_at_trx_commit` (default 1, full ACID): <https://dev.mysql.com/doc/refman/8.4/en/innodb-parameters.html#sysvar_innodb_flush_log_at_trx_commit>
+- `max_execution_time` (default 0) and `net_*_timeout`: <https://dev.mysql.com/doc/refman/8.4/en/server-system-variables.html>
+- InnoDB and the ACID model, durability: <https://dev.mysql.com/doc/refman/8.4/en/mysql-acid.html>
+- MariaDB InnoDB variables, same defaults and names: <https://mariadb.com/docs/server/server-usage/storage-engines/innodb/innodb-system-variables>
 
 ## Versions tested
 
