@@ -32,8 +32,11 @@ func openTicket(ctx context.Context, db *sql.DB) error {
 	defer tx.Rollback()
 
 	res, err := tx.ExecContext(ctx,
+		// No CAST to JSON here: MariaDB has no JSON type and rejects that syntax
+		// with error 1064. MySQL and Percona accept the same JSON text as a
+		// plain string argument and validate it on insert.
 		`INSERT INTO t_tickets (subject, body, status, priority, requester_id, assignee_id, tags)
-		 VALUES (?, ?, 'new', ?, ?, ?, CAST(? AS JSON))`,
+		 VALUES (?, ?, 'new', ?, ?, ?, ?)`,
 		fmt.Sprintf("%s issue %d", pick("Login", "Billing", "Export", "API", "Refund"), randInt(1000000)),
 		"created by db-stress-suite",
 		randInt(4), randInt(100000), randInt(agentRows),
