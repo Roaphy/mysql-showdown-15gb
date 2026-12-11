@@ -23,7 +23,7 @@ a repeatable comparison.
 Same host, same `my.cnf` values, same 15 GB dataset, same `dbstress` binary,
 16 workers, 60 s per scenario, one fresh load and one reboot per engine.
 
-| | MySQL Community 8.4.13 | Percona Server 8.4.13-13 | MariaDB Server 11.4.13 |
+| Scenario | MySQL Community 8.4.13 | Percona Server 8.4.13-13 | MariaDB Server 11.4.13 |
 |---|---|---|---|
 | `ticket` (ops/s) | 20.9 | **24.9** | 8.4 |
 | `payment` (ops/s) | 0.6 | 0.7 | **1.0** |
@@ -32,6 +32,7 @@ Same host, same `my.cnf` values, same 15 GB dataset, same `dbstress` binary,
 | `mixed` (ops/s) | 0.3 | **0.5** | 0.3 |
 | `deadlock` deadlock loop (cycles/s) | 612.7 | 670.4 | **952.7** |
 | `analytics` report plus writes (ops/s) | 0.2 | **0.3** | **0.3** |
+| Client timeouts, whole run | 59 | 56 | 60 |
 
 In every table of this project: **bold** = the best value in that row. Bold alone
 means "best here", so on a row where every engine fails the target, the bold
