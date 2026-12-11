@@ -218,8 +218,11 @@ Each line is either already the default, or worse than it:
 
 ### Sweep results: MySQL and Percona together
 
-Nine configs, three runs each, one restart per config, 8 workers, 40 s. Numbers
-are `ticket` ops/s, averaged over the three runs.
+Nine configs, three runs each, one restart per config, 8 workers, 40 s per run.
+The number in the MySQL and Percona columns is **`ticket` throughput, in
+operations per second (ops/s)**, averaged over the three runs. A higher number is
+better, but only when the gap is bigger than the run-to-run spread (20-40% on this
+host).
 
 **How to read the Result column**
 
@@ -232,7 +235,7 @@ are `ticket` ops/s, averaged over the three runs.
 "Run-to-run spread" in this project means one thing: the difference you get when
 you run the same config twice.
 
-| Config | Change against the base file | MySQL | Percona | Result |
+| Config | Change against the base file | MySQL `ticket` ops/s | Percona `ticket` ops/s | Result |
 |---|---|---:|---:|---|
 | `00-baseline` | none | **22.3** | **18.0** | Reference |
 | `10-pool-4g` | pool 2 GB → 4 GB | 16.9 | 18.6 | No gain |
@@ -302,9 +305,12 @@ is a change on MariaDB, and `200` is the default there.
 ### Sweep results: MariaDB
 
 Eight configs (there is no `50-binlog-off`, because the log is already off),
-three runs each, same 8 workers and 40 s.
+three runs each, same 8 workers and 40 s per run. The numbers are **operations
+per second (ops/s)** for `ticket`, `log` and `dwh`. A higher number is better,
+but only when the gap is bigger than the run-to-run spread (about 54% on this
+host).
 
-| Config | Change against the base file | ticket | log | dwh | Result |
+| Config | Change against the base file | `ticket` ops/s | `log` ops/s | `dwh` ops/s | Result |
 |---|---|---:|---:|---:|---|
 | `00-baseline` | none | **6.8** | 0.6 | 0.2 | Reference |
 | `10-pool-4g` | pool 2 GB → 4 GB | 7.4 | 0.6 | 0.2 | No gain |
