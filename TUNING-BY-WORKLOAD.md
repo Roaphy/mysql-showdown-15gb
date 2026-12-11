@@ -87,6 +87,17 @@ level per day, trace prefix search, retention delete.
 is a reporting query on a partitioned table, not a write problem: keep it out of
 the request path.
 
+**One lead to test, from the MariaDB sweep.** Raising the temp-table limit
+(`tmp_table_size` and `max_heap_table_size` from 16 MB to 1 GB) moved the `log`
+scenario from 0.6 to 0.9 ops/s on MariaDB, +63% across three runs. That is the
+only row of the whole sweep that clears the +/-54% noise floor, and it is a
+**lead to test on your own hardware, not a setting to ship**: the log baseline
+itself spreads 36% between runs, the scenario ends every config with 8 client
+timeouts, and the same overlay did nothing on the `dwh` scenario (0.2 ops/s).
+If your ingest runs big `GROUP BY` or sort steps over in-memory temp tables, try
+it on the session that runs the query, and keep the value low if RAM is shared.
+See [PARAMETERS.md](PARAMETERS.md) for the full MariaDB table.
+
 ## Data warehouse and reporting
 
 What the test does: 20M sales facts, star join, ROLLUP, window ranking, upsert of
@@ -95,7 +106,7 @@ a daily summary.
 | Look at | Value | Reason |
 |---|---|---|
 | Worker count for reports | 2 to 4, not 16 | at 16 workers every report queues, and the run measures the queue |
-| `tmp_table_size`, `max_heap_table_size` | set them on the **session** that runs the report | the global overlay (1 GB) gave no gain, and it costs memory for every session |
+| `tmp_table_size`, `max_heap_table_size` | set them on the **session** that runs the report | on MySQL and Percona the global overlay (1 GB) gave no gain on `dwh`, and it costs memory for every session. On MariaDB the same overlay stayed at 0.2 ops/s on `dwh` |
 | `temptable_max_ram` | leave at 1 GB | it is already the default |
 | A summary table refreshed by `ON DUPLICATE KEY UPDATE` | yes | the workload refresh took 62 ms median against 120 s for the live join |
 
@@ -126,9 +137,10 @@ writes, and no setting in this sweep fixed that.
 
 ## Where the sweep is weak, and what to do instead
 
-Three full runs of the same nine configs showed that this host cannot rank
+Three full runs of the same configs showed that this host cannot rank
 settings: the baseline moved 40% between runs on Percona, and a config measured
-24 ops/s in one place and 13 in another with no change at all. See
+24 ops/s in one place and 13 in another with no change at all. MariaDB ran eight
+configs instead of nine, and its floor is +/-54%. See
 [PARAMETERS.md](PARAMETERS.md) for the raw tables.
 
 So use this page for the **direction** (which variable matters for which
