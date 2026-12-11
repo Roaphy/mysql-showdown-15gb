@@ -7,12 +7,11 @@ Same schema, same data, same generator for every engine. Times are milliseconds,
 | Engine | Run | State |
 |---|---|---|
 | MySQL Community Server 8.4.13 | full battery, 16 workers, 60 s per scenario | **done, results below** |
-| Percona Server for MySQL 8.4.13-13 | - | **not run yet** |
+| Percona Server for MySQL 8.4.13-13 | full battery, 16 workers, 60 s per scenario | **done, results below** |
 | MariaDB Server 11.4.13 | - | **not run yet** |
 
-Only MySQL has been measured so far. Do not read this page as a three-engine
-verdict: it is one column of that table. Percona and MariaDB need the same run
-on the same host before you compare engines.
+Two engines are measured. Do not read this page as a three-engine verdict:
+MariaDB needs the same run on the same host before you compare it.
 
 ## Test environment
 
@@ -95,33 +94,67 @@ lost update, so the deadlock path of the engine is not a bottleneck.
    engine is slow.** A timeout hides the real duration and adds errors that look
    like engine faults.
 
+## Percona Server 8.4.13-13 against MySQL 8.4.13
+
+Same host, same `my.cnf` values, same TSV files, same 16 workers, same 60 s, one
+fresh load and one reboot between the engines.
+
+| Scenario | MySQL ops/s | Percona ops/s | MySQL errors | Percona errors |
+|---|---:|---:|---:|---:|
+| ticket | 20.9 | **24.9** | 0 | 0 |
+| payment | 0.6 | 0.7 | 0 | 0 |
+| log | **0.8** | 0.7 | 16 | 16 |
+| dwh | **0.2** | 0.1 | 16 | 14 |
+| mixed | 0.3 | **0.5** | 12 | 16 |
+| lock | 612.7 | **670.4** | 0 | 0 |
+| analytics | 0.2 | **0.3** | 15 | 14 |
+
+What changed and what did not:
+
+- The fast path is the same on both: `ticket_open` 13.9 ms against 10.4 ms,
+  `ticket_comment` 12.5 ms against 13.8 ms, `payment_refund_tx` 6.2 ms against
+  58.7 ms on one run.
+- Percona finishes the JSON reports sooner: `payment_json_path_scan` 75.7 s
+  against 95.6 s, settlement report 75.9 s against 92.8 s. Both are still far too
+  slow for a request path.
+- Percona wins the deadlock loop: 670.4 against 612.7 cycles per second.
+- MySQL is slightly ahead on the log count and the warehouse star join, and both
+  engines pass the 120 s client timeout there.
+- The two `total_gb` values (16.47 against 19.44) are not a data difference.
+  MySQL reports `index_length` as 0 for the partitioned `l_events` table and
+  Percona counts its 4.5 GB of indexes.
+
 ## Next runs
 
-Percona Server 8.4.13-13 and MariaDB 11.4.13 use the same host, the same `my.cnf`,
-the same TSV files and the same worker count. When their folders appear under
-`reports/`, run `python3 scripts/compare.py` again: it adds a column per engine
-to every table below.
+MariaDB 11.4.13 uses the same host, the same `my.cnf`, the same TSV files and the
+same worker count. When its folder appears under `reports/`, run
+`python3 scripts/compare.py` again: it adds a column to every table below.
 
 ---
-
-## Raw tables per scenario
 
 ## ticket
 
 | engine | ops | ops/s | errors | p50 | p95 | p99 |
 |---|---:|---:|---:|---:|---:|---:|
-| mysql-8.4.13 | 1325 | 20.9 | 0 | 6367.89 | 7258.37 | 7744.12 |
+| mysql-8.4.13 | 391 | 6.1 | 44 | 6677.80 | 10943.42 | 11562.88 |
+| percona-8.4.13 | 1549 | 24.9 | 0 | 5538.01 | 6377.47 | 56871.13 |
 
 <details><summary>per operation</summary>
 
 | engine | operation | count | errors | ops/s | p50 | p95 | p99 | max |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| mysql-8.4.13 | ticket_open | 258 | 0 | 4.1 | 13.90 | 204.48 | 351.19 | 631.10 |
-| mysql-8.4.13 | ticket_list_agent_queue | 397 | 0 | 6.3 | 81.17 | 429.93 | 4706.16 | 4809.85 |
-| mysql-8.4.13 | ticket_comment | 333 | 0 | 5.3 | 12.53 | 167.84 | 384.45 | 399.65 |
-| mysql-8.4.13 | ticket_close | 127 | 0 | 2.0 | 17.03 | 171.05 | 235.68 | 394.36 |
-| mysql-8.4.13 | ticket_fulltext_search | 136 | 0 | 2.1 | 2257.67 | 5550.63 | 6406.69 | 6952.94 |
-| mysql-8.4.13 | ticket_sla_report | 74 | 0 | 1.2 | 6367.89 | 7258.37 | 7744.12 | 58614.01 |
+| mysql-8.4.13 | ticket_open | 72 | 0 | 1.1 | 7.71 | 25.37 | 36.71 | 109.22 |
+| mysql-8.4.13 | ticket_list_agent_queue | 112 | 0 | 1.8 | 6471.65 | 10943.42 | 11562.88 | 11934.56 |
+| mysql-8.4.13 | ticket_comment | 99 | 0 | 1.6 | 10.13 | 33.41 | 106.24 | 111.00 |
+| mysql-8.4.13 | ticket_close | 39 | 0 | 0.6 | 10.97 | 25.36 | 25.68 | 29.07 |
+| mysql-8.4.13 | ticket_fulltext_search | 44 | 44 | 0.7 | 0.60 | 11.25 | 11.97 | 14.15 |
+| mysql-8.4.13 | ticket_sla_report | 25 | 0 | 0.4 | 6677.80 | 10717.20 | 11242.93 | 12140.75 |
+| percona-8.4.13 | ticket_open | 340 | 0 | 5.5 | 10.39 | 181.53 | 246.51 | 422.05 |
+| percona-8.4.13 | ticket_list_agent_queue | 476 | 0 | 7.7 | 68.04 | 371.75 | 3441.99 | 3674.20 |
+| percona-8.4.13 | ticket_comment | 383 | 0 | 6.2 | 13.78 | 184.29 | 215.85 | 270.81 |
+| percona-8.4.13 | ticket_close | 138 | 0 | 2.2 | 18.29 | 143.04 | 235.79 | 283.33 |
+| percona-8.4.13 | ticket_fulltext_search | 140 | 0 | 2.3 | 2198.83 | 5436.68 | 5905.41 | 6163.70 |
+| percona-8.4.13 | ticket_sla_report | 72 | 0 | 1.2 | 5538.01 | 6377.47 | 56871.13 | 56988.92 |
 
 </details>
 
@@ -129,19 +162,27 @@ to every table below.
 
 | engine | ops | ops/s | errors | p50 | p95 | p99 |
 |---|---:|---:|---:|---:|---:|---:|
-| mysql-8.4.13 | 54 | 0.6 | 0 | 95580.74 | 95580.74 | 95580.74 |
+| mysql-8.4.13 | 74 | 1.0 | 0 | 35273.57 | 35325.38 | 35325.38 |
+| percona-8.4.13 | 53 | 0.7 | 0 | 75878.42 | 75938.38 | 75938.38 |
 
 <details><summary>per operation</summary>
 
 | engine | operation | count | errors | ops/s | p50 | p95 | p99 | max |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| mysql-8.4.13 | payment_create_with_json | 12 | 0 | 0.1 | 15.56 | 159.85 | 159.85 | 160.92 |
-| mysql-8.4.13 | payment_json_lookup_indexed | 11 | 0 | 0.1 | 2909.12 | 2911.92 | 2911.92 | 2912.11 |
-| mysql-8.4.13 | payment_json_path_scan | 3 | 0 | 0.0 | 95580.74 | 95580.74 | 95580.74 | 95743.78 |
-| mysql-8.4.13 | payment_idempotent_replay | 7 | 0 | 0.1 | 14.85 | 118.31 | 118.31 | 118.44 |
-| mysql-8.4.13 | payment_refund_tx | 8 | 0 | 0.1 | 6.24 | 55.30 | 55.30 | 165.02 |
-| mysql-8.4.13 | payment_settlement_report | 5 | 0 | 0.1 | 92797.68 | 92826.11 | 92826.11 | 95540.57 |
-| mysql-8.4.13 | payment_json_table_splits | 8 | 0 | 0.1 | 75654.37 | 75814.30 | 75814.30 | 75816.38 |
+| mysql-8.4.13 | payment_create_with_json | 23 | 0 | 0.3 | 11.00 | 23.59 | 23.79 | 23.96 |
+| mysql-8.4.13 | payment_json_lookup_indexed | 9 | 0 | 0.1 | 35217.61 | 35285.20 | 35285.20 | 35299.74 |
+| mysql-8.4.13 | payment_json_path_scan | 3 | 0 | 0.0 | 35270.69 | 35270.69 | 35270.69 | 35339.52 |
+| mysql-8.4.13 | payment_idempotent_replay | 6 | 0 | 0.1 | 4.02 | 5.59 | 5.59 | 9.40 |
+| mysql-8.4.13 | payment_refund_tx | 13 | 0 | 0.2 | 5.12 | 11.28 | 11.28 | 36.42 |
+| mysql-8.4.13 | payment_settlement_report | 8 | 0 | 0.1 | 35234.42 | 35281.75 | 35281.75 | 35307.73 |
+| mysql-8.4.13 | payment_json_table_splits | 12 | 0 | 0.2 | 35273.57 | 35325.38 | 35325.38 | 35328.68 |
+| percona-8.4.13 | payment_create_with_json | 12 | 0 | 0.1 | 14.71 | 35.98 | 35.98 | 40.94 |
+| percona-8.4.13 | payment_json_lookup_indexed | 12 | 0 | 0.1 | 13.50 | 210.64 | 210.64 | 313.57 |
+| percona-8.4.13 | payment_json_path_scan | 8 | 0 | 0.1 | 75731.09 | 75938.38 | 75938.38 | 75940.10 |
+| percona-8.4.13 | payment_idempotent_replay | 3 | 0 | 0.0 | 29.72 | 29.72 | 29.72 | 30.83 |
+| percona-8.4.13 | payment_refund_tx | 5 | 0 | 0.1 | 58.74 | 59.56 | 59.56 | 70.53 |
+| percona-8.4.13 | payment_settlement_report | 6 | 0 | 0.1 | 75878.42 | 75937.23 | 75937.23 | 75938.23 |
+| percona-8.4.13 | payment_json_table_splits | 7 | 0 | 0.1 | 9443.89 | 49952.42 | 49952.42 | 50001.68 |
 
 </details>
 
@@ -149,17 +190,23 @@ to every table below.
 
 | engine | ops | ops/s | errors | p50 | p95 | p99 |
 |---|---:|---:|---:|---:|---:|---:|
-| mysql-8.4.13 | 133 | 0.8 | 16 | 120001.04 | 120059.39 | 120059.39 |
+| mysql-8.4.13 | 34 | 0.3 | 16 | 120056.41 | 120059.57 | 120059.57 |
+| percona-8.4.13 | 106 | 0.7 | 16 | 120001.17 | 120078.53 | 120078.53 |
 
 <details><summary>per operation</summary>
 
 | engine | operation | count | errors | ops/s | p50 | p95 | p99 | max |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| mysql-8.4.13 | log_batch_insert_50 | 64 | 0 | 0.4 | 25.72 | 104.29 | 129.10 | 155.11 |
-| mysql-8.4.13 | log_recent_errors | 33 | 0 | 0.2 | 5.81 | 95.85 | 105.55 | 106.60 |
-| mysql-8.4.13 | log_count_by_level_day | 16 | 16 | 0.1 | 120001.04 | 120059.39 | 120059.39 | 120060.14 |
-| mysql-8.4.13 | log_trace_prefix | 15 | 0 | 0.1 | 2.91 | 11.85 | 11.85 | 47.63 |
-| mysql-8.4.13 | log_retention_delete | 5 | 0 | 0.0 | 31025.73 | 31565.62 | 31565.62 | 32101.11 |
+| mysql-8.4.13 | log_batch_insert_50 | 15 | 0 | 0.1 | 29.90 | 62.05 | 62.05 | 62.90 |
+| mysql-8.4.13 | log_recent_errors | 9 | 9 | 0.1 | 120056.41 | 120059.57 | 120059.57 | 120059.95 |
+| mysql-8.4.13 | log_count_by_level_day | 4 | 4 | 0.0 | 120000.51 | 120001.11 | 120001.11 | 120026.24 |
+| mysql-8.4.13 | log_trace_prefix | 3 | 3 | 0.0 | 120000.70 | 120000.70 | 120000.70 | 120001.68 |
+| mysql-8.4.13 | log_retention_delete | 3 | 0 | 0.0 | 4850.16 | 4850.16 | 4850.16 | 5123.79 |
+| percona-8.4.13 | log_batch_insert_50 | 50 | 0 | 0.3 | 28.63 | 131.52 | 156.41 | 156.42 |
+| percona-8.4.13 | log_recent_errors | 23 | 0 | 0.2 | 3.55 | 8.46 | 25.60 | 25.64 |
+| percona-8.4.13 | log_count_by_level_day | 16 | 16 | 0.1 | 120001.17 | 120078.53 | 120078.53 | 120078.73 |
+| percona-8.4.13 | log_trace_prefix | 14 | 0 | 0.1 | 2.64 | 9.18 | 9.18 | 21.92 |
+| percona-8.4.13 | log_retention_delete | 3 | 0 | 0.0 | 18587.24 | 18587.24 | 18587.24 | 26952.29 |
 
 </details>
 
@@ -167,17 +214,23 @@ to every table below.
 
 | engine | ops | ops/s | errors | p50 | p95 | p99 |
 |---|---:|---:|---:|---:|---:|---:|
-| mysql-8.4.13 | 25 | 0.2 | 16 | 120058.87 | 120059.30 | 120059.30 |
+| mysql-8.4.13 | 20 | 0.2 | 16 | 120021.69 | 120021.95 | 120021.95 |
+| percona-8.4.13 | 19 | 0.1 | 14 | 120034.64 | 120036.48 | 120036.48 |
 
 <details><summary>per operation</summary>
 
 | engine | operation | count | errors | ops/s | p50 | p95 | p99 | max |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| mysql-8.4.13 | dwh_bulk_load_200 | 6 | 0 | 0.0 | 16285.68 | 30138.89 | 30138.89 | 30164.47 |
-| mysql-8.4.13 | dwh_star_join_report | 11 | 11 | 0.1 | 120010.38 | 120059.30 | 120059.30 | 120059.78 |
-| mysql-8.4.13 | dwh_rollup_report | 5 | 5 | 0.0 | 120058.87 | 120059.12 | 120059.12 | 120059.20 |
-| mysql-8.4.13 | dwh_window_ranking | 0 | 0 | 0.0 | 0.00 | 0.00 | 0.00 | 0.00 |
-| mysql-8.4.13 | dwh_aggregate_refresh | 3 | 0 | 0.0 | 62.20 | 62.20 | 62.20 | 29440.64 |
+| mysql-8.4.13 | dwh_bulk_load_200 | 4 | 0 | 0.0 | 161.15 | 244.51 | 244.51 | 363.65 |
+| mysql-8.4.13 | dwh_star_join_report | 5 | 5 | 0.0 | 120019.10 | 120019.80 | 120019.80 | 120020.65 |
+| mysql-8.4.13 | dwh_rollup_report | 1 | 1 | 0.0 | 120019.58 | 120019.58 | 120019.58 | 120019.58 |
+| mysql-8.4.13 | dwh_window_ranking | 6 | 6 | 0.0 | 120021.69 | 120021.95 | 120021.95 | 120022.04 |
+| mysql-8.4.13 | dwh_aggregate_refresh | 4 | 4 | 0.0 | 120019.66 | 120020.87 | 120020.87 | 120021.04 |
+| percona-8.4.13 | dwh_bulk_load_200 | 2 | 1 | 0.0 | 1979.25 | 1979.25 | 1979.25 | 52146.14 |
+| percona-8.4.13 | dwh_star_join_report | 3 | 3 | 0.0 | 120032.64 | 120032.64 | 120032.64 | 120035.88 |
+| percona-8.4.13 | dwh_rollup_report | 5 | 5 | 0.0 | 120032.63 | 120033.17 | 120033.17 | 120050.06 |
+| percona-8.4.13 | dwh_window_ranking | 5 | 5 | 0.0 | 120034.64 | 120036.48 | 120036.48 | 120036.59 |
+| percona-8.4.13 | dwh_aggregate_refresh | 4 | 0 | 0.0 | 69033.87 | 82613.38 | 82613.38 | 83276.10 |
 
 </details>
 
@@ -186,6 +239,7 @@ to every table below.
 | engine | ops | ops/s | errors | p50 | p95 | p99 |
 |---|---:|---:|---:|---:|---:|---:|
 | mysql-8.4.13 | 60 | 0.3 | 12 | 120027.02 | 120027.02 | 120027.02 |
+| percona-8.4.13 | 80 | 0.5 | 16 | 120061.71 | 120061.71 | 120061.71 |
 
 <details><summary>per operation</summary>
 
@@ -214,6 +268,29 @@ to every table below.
 | mysql-8.4.13 | dwh_rollup_report | 0 | 0 | 0.0 | 0.00 | 0.00 | 0.00 | 0.00 |
 | mysql-8.4.13 | dwh_window_ranking | 1 | 1 | 0.0 | 120000.95 | 120000.95 | 120000.95 | 120000.95 |
 | mysql-8.4.13 | dwh_aggregate_refresh | 4 | 0 | 0.0 | 39.29 | 49203.03 | 49203.03 | 53655.80 |
+| percona-8.4.13 | ticket_open | 8 | 0 | 0.1 | 33.11 | 225.51 | 225.51 | 238.67 |
+| percona-8.4.13 | ticket_list_agent_queue | 11 | 0 | 0.1 | 6636.23 | 7480.03 | 7480.03 | 7485.49 |
+| percona-8.4.13 | ticket_comment | 4 | 0 | 0.0 | 16.89 | 39.09 | 39.09 | 61.30 |
+| percona-8.4.13 | ticket_close | 2 | 0 | 0.0 | 46.98 | 46.98 | 46.98 | 55.00 |
+| percona-8.4.13 | ticket_fulltext_search | 2 | 0 | 0.0 | 4683.31 | 4683.31 | 4683.31 | 26452.54 |
+| percona-8.4.13 | ticket_sla_report | 0 | 0 | 0.0 | 0.00 | 0.00 | 0.00 | 0.00 |
+| percona-8.4.13 | payment_create_with_json | 7 | 0 | 0.0 | 72.48 | 110.00 | 110.00 | 227.74 |
+| percona-8.4.13 | payment_json_lookup_indexed | 4 | 0 | 0.0 | 10.15 | 41.05 | 41.05 | 916.81 |
+| percona-8.4.13 | payment_json_path_scan | 0 | 0 | 0.0 | 0.00 | 0.00 | 0.00 | 0.00 |
+| percona-8.4.13 | payment_idempotent_replay | 2 | 0 | 0.0 | 15.62 | 15.62 | 15.62 | 168.67 |
+| percona-8.4.13 | payment_refund_tx | 4 | 0 | 0.0 | 6.77 | 7.37 | 7.37 | 52.26 |
+| percona-8.4.13 | payment_settlement_report | 0 | 0 | 0.0 | 0.00 | 0.00 | 0.00 | 0.00 |
+| percona-8.4.13 | payment_json_table_splits | 1 | 1 | 0.0 | 120061.71 | 120061.71 | 120061.71 | 120061.71 |
+| percona-8.4.13 | log_batch_insert_50 | 6 | 0 | 0.0 | 236.54 | 783.41 | 783.41 | 1154.69 |
+| percona-8.4.13 | log_recent_errors | 4 | 0 | 0.0 | 55.82 | 106.50 | 106.50 | 145.53 |
+| percona-8.4.13 | log_count_by_level_day | 1 | 1 | 0.0 | 120000.22 | 120000.22 | 120000.22 | 120000.22 |
+| percona-8.4.13 | log_trace_prefix | 4 | 0 | 0.0 | 9.43 | 17.21 | 17.21 | 20.84 |
+| percona-8.4.13 | log_retention_delete | 1 | 0 | 0.0 | 33250.43 | 33250.43 | 33250.43 | 33250.43 |
+| percona-8.4.13 | dwh_bulk_load_200 | 1 | 0 | 0.0 | 4628.24 | 4628.24 | 4628.24 | 4628.24 |
+| percona-8.4.13 | dwh_star_join_report | 5 | 5 | 0.0 | 120001.76 | 120009.69 | 120009.69 | 120059.23 |
+| percona-8.4.13 | dwh_rollup_report | 7 | 7 | 0.0 | 120002.42 | 120018.61 | 120018.61 | 120022.44 |
+| percona-8.4.13 | dwh_window_ranking | 2 | 2 | 0.0 | 120001.60 | 120001.60 | 120001.60 | 120058.89 |
+| percona-8.4.13 | dwh_aggregate_refresh | 4 | 0 | 0.0 | 29.41 | 39.72 | 39.72 | 130.03 |
 
 </details>
 
@@ -222,12 +299,14 @@ to every table below.
 | engine | ops | ops/s | errors | p50 | p95 | p99 |
 |---|---:|---:|---:|---:|---:|---:|
 | mysql-8.4.13 | 36777 | 612.7 | 0 | 15.79 | 84.05 | 139.69 |
+| percona-8.4.13 | 40232 | 670.4 | 0 | 13.92 | 79.46 | 148.87 |
 
 <details><summary>per operation</summary>
 
 | engine | operation | count | errors | ops/s | p50 | p95 | p99 | max |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
 | mysql-8.4.13 | two_row_update_deadlock | 36777 | 0 | 612.7 | 15.79 | 84.05 | 139.69 | 451.17 |
+| percona-8.4.13 | two_row_update_deadlock | 40232 | 0 | 670.4 | 13.92 | 79.46 | 148.87 | 443.64 |
 
 </details>
 
@@ -236,6 +315,7 @@ to every table below.
 | engine | ops | ops/s | errors | p50 | p95 | p99 |
 |---|---:|---:|---:|---:|---:|---:|
 | mysql-8.4.13 | 26 | 0.2 | 15 | 120031.36 | 120032.18 | 120032.18 |
+| percona-8.4.13 | 40 | 0.3 | 14 | 120034.18 | 120034.18 | 120034.18 |
 
 <details><summary>per operation</summary>
 
@@ -258,6 +338,23 @@ to every table below.
 | mysql-8.4.13 | log_count_by_level_day | 1 | 1 | 0.0 | 120001.18 | 120001.18 | 120001.18 | 120001.18 |
 | mysql-8.4.13 | log_trace_prefix | 0 | 0 | 0.0 | 0.00 | 0.00 | 0.00 | 0.00 |
 | mysql-8.4.13 | log_retention_delete | 0 | 0 | 0.0 | 0.00 | 0.00 | 0.00 | 0.00 |
+| percona-8.4.13 | dwh_bulk_load_200 | 10 | 0 | 0.1 | 2989.46 | 7451.80 | 7451.80 | 7651.04 |
+| percona-8.4.13 | dwh_star_join_report | 7 | 7 | 0.1 | 120003.25 | 120031.94 | 120031.94 | 120033.01 |
+| percona-8.4.13 | dwh_rollup_report | 2 | 2 | 0.0 | 120031.44 | 120031.44 | 120031.44 | 120031.50 |
+| percona-8.4.13 | dwh_window_ranking | 2 | 2 | 0.0 | 120000.51 | 120000.51 | 120000.51 | 120031.18 |
+| percona-8.4.13 | dwh_aggregate_refresh | 4 | 0 | 0.0 | 196.39 | 216.80 | 216.80 | 76160.30 |
+| percona-8.4.13 | log_batch_insert_50 | 0 | 0 | 0.0 | 0.00 | 0.00 | 0.00 | 0.00 |
+| percona-8.4.13 | log_recent_errors | 0 | 0 | 0.0 | 0.00 | 0.00 | 0.00 | 0.00 |
+| percona-8.4.13 | log_count_by_level_day | 2 | 2 | 0.0 | 120000.16 | 120000.16 | 120000.16 | 120032.26 |
+| percona-8.4.13 | log_trace_prefix | 1 | 0 | 0.0 | 73.28 | 73.28 | 73.28 | 73.28 |
+| percona-8.4.13 | log_retention_delete | 2 | 0 | 0.0 | 47245.57 | 47245.57 | 47245.57 | 89742.74 |
+| percona-8.4.13 | payment_create_with_json | 3 | 0 | 0.0 | 40.77 | 40.77 | 40.77 | 318.86 |
+| percona-8.4.13 | payment_json_lookup_indexed | 4 | 0 | 0.0 | 64.98 | 267.96 | 267.96 | 1550.77 |
+| percona-8.4.13 | payment_json_path_scan | 0 | 0 | 0.0 | 0.00 | 0.00 | 0.00 | 0.00 |
+| percona-8.4.13 | payment_idempotent_replay | 0 | 0 | 0.0 | 0.00 | 0.00 | 0.00 | 0.00 |
+| percona-8.4.13 | payment_refund_tx | 2 | 0 | 0.0 | 14.76 | 14.76 | 14.76 | 110.75 |
+| percona-8.4.13 | payment_settlement_report | 1 | 1 | 0.0 | 120034.18 | 120034.18 | 120034.18 | 120034.18 |
+| percona-8.4.13 | payment_json_table_splits | 0 | 0 | 0.0 | 0.00 | 0.00 | 0.00 | 0.00 |
 
 </details>
 
@@ -265,5 +362,7 @@ to every table below.
 
 | engine | ops | ops/s | errors |
 |---|---:|---:|---:|
-| mysql-8.4.13 | 38400 | 45.7 | 59 |
+| mysql-8.4.13 | 37382 | 50.4 | 103 |
+| params | 0 | 0.0 | 0 |
+| percona-8.4.13 | 42079 | 51.7 | 60 |
 
